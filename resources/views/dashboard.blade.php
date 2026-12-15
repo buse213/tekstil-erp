@@ -1,0 +1,33 @@
+@extends('layout')
+
+@section('title', 'Panel')
+
+@section('content')
+    <div class="stats">
+        <div class="card"><span>Stok adedi</span><strong>{{ number_format($stockQuantity, 0, ',', '.') }}</strong></div>
+        <div class="card"><span>Stok değeri (153)</span><strong>{{ number_format($stockValue, 2, ',', '.') }} ₺</strong></div>
+        <div class="card"><span>Faturası beklenen (329.01)</span><strong>{{ number_format($uninvoiced, 2, ',', '.') }} ₺</strong></div>
+        <div class="card"><span>Bekleyen sipariş</span><strong>{{ $openOrders }}</strong></div>
+    </div>
+
+    <div class="card">
+        <h2>Son stok hareketleri</h2>
+        <table>
+            <thead>
+                <tr><th>Belge</th><th>Hareket</th><th>Tarih</th><th class="num">Miktar</th></tr>
+            </thead>
+            <tbody>
+                @forelse ($documents as $document)
+                    <tr>
+                        <td><a href="{{ route('orders.show', $document->purchase_order_id) }}">{{ $document->number }}</a></td>
+                        <td><x-status :value="$document->movement_type" /></td>
+                        <td>{{ $document->posting_date->format('d.m.Y') }}</td>
+                        <td class="num">{{ sprintf('%+d', $document->items_sum_quantity) }}</td>
+                    </tr>
+                @empty
+                    <tr><td colspan="4" class="muted">Henüz hareket yok. Önce bir sipariş açıp mal girişi yap.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+@endsection
