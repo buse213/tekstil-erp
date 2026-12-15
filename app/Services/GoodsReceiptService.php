@@ -100,6 +100,12 @@ class GoodsReceiptService
                     throw new DomainException("{$variant->sku} stoğu iptal için yetersiz.");
                 }
 
+                $orderItem = $order->items()->findOrFail($item->purchase_order_item_id);
+
+                if ($orderItem->receivedQuantity() - $item->quantity < $orderItem->invoicedQuantity()) {
+                    throw new DomainException('Faturası gelmiş mal girişi iptal edilemez.');
+                }
+
                 $document->items()->create([
                     'material_variant_id' => $item->material_variant_id,
                     'purchase_order_item_id' => $item->purchase_order_item_id,

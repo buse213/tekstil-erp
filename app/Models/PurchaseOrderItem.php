@@ -26,4 +26,14 @@ class PurchaseOrderItem extends Model
     {
         return (int) $this->movements()->sum('quantity');
     }
+
+    public function invoiceItems(): HasMany
+    {
+        return $this->hasMany(SupplierInvoiceItem::class);
+    }
+
+    public function invoicedQuantity(): int
+    {
+        return (int) $this->invoiceItems()->sum('quantity');
+    }
 }
