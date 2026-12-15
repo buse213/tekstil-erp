@@ -7,7 +7,11 @@
         <div class="card"><span>Stok adedi</span><strong>{{ number_format($stockQuantity, 0, ',', '.') }}</strong></div>
         <div class="card"><span>Stok değeri (153)</span><strong>{{ number_format($stockValue, 2, ',', '.') }} ₺</strong></div>
         <div class="card"><span>Faturası beklenen (329.01)</span><strong>{{ number_format($uninvoiced, 2, ',', '.') }} ₺</strong></div>
-        <div class="card"><span>Bekleyen sipariş</span><strong>{{ $openOrders }}</strong></div>
+        <div class="card"><span>Bekleyen satınalma</span><strong>{{ $openOrders }}</strong></div>
+        <div class="card"><span>Net satış (600)</span><strong>{{ number_format($sales, 2, ',', '.') }} ₺</strong></div>
+        <div class="card"><span>Satılan malın maliyeti (621)</span><strong>{{ number_format($cost, 2, ',', '.') }} ₺</strong></div>
+        <div class="card"><span>Brüt kâr</span><strong>{{ number_format($profit, 2, ',', '.') }} ₺</strong></div>
+        <div class="card"><span>Bekleyen satış</span><strong>{{ $openSales }}</strong></div>
     </div>
 
     <div class="card">
@@ -19,7 +23,7 @@
             <tbody>
                 @forelse ($documents as $document)
                     <tr>
-                        <td><a href="{{ route('orders.show', $document->purchase_order_id) }}">{{ $document->number }}</a></td>
+                        <td><a href="{{ $document->sales_order_id ? route('sales.show', $document->sales_order_id) : route('orders.show', $document->purchase_order_id) }}">{{ $document->number }}</a></td>
                         <td><x-status :value="$document->movement_type" /></td>
                         <td>{{ $document->posting_date->format('d.m.Y') }}</td>
                         <td class="num">{{ sprintf('%+d', $document->items_sum_quantity) }}</td>

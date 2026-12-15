@@ -8,17 +8,27 @@ use App\Models\MaterialDocument;
 use App\Models\MaterialDocumentItem;
 use App\Models\MaterialVariant;
 use App\Models\PurchaseOrder;
+use App\Models\SalesOrder;
 use Illuminate\View\View;
 
 class PageController extends Controller
 {
     public function dashboard(): View
     {
+        $balance = fn (string $code) => Account::where('code', $code)->first()?->balance() ?? 0;
+
+        $sales = -$balance('600');
+        $cost = $balance('621');
+
         return view('dashboard', [
             'stockQuantity' => (int) MaterialDocumentItem::sum('quantity'),
-            'stockValue' => Account::where('code', '153')->first()?->balance() ?? 0,
-            'uninvoiced' => -(Account::where('code', '329.01')->first()?->balance() ?? 0),
+            'stockValue' => $balance('153'),
+            'uninvoiced' => -$balance('329.01'),
             'openOrders' => PurchaseOrder::where('status', '!=', 'completed')->count(),
+            'openSales' => SalesOrder::where('status', '!=', 'completed')->count(),
+            'sales' => $sales,
+            'cost' => $cost,
+            'profit' => $sales - $cost,
             'documents' => MaterialDocument::withSum('items', 'quantity')->latest('id')->take(8)->get(),
         ]);
     }

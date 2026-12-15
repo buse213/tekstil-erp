@@ -33,8 +33,8 @@
         .muted { color: #5a6b78; }
         .badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 13px; white-space: nowrap; background: #e4eaee; }
         .badge-partial { background: #fdeecb; color: #6f4a00; }
-        .badge-completed, .badge-101 { background: #d8f0e0; color: #13572d; }
-        .badge-102 { background: #fbdedd; color: #8a1f1b; }
+        .badge-completed, .badge-101, .badge-602 { background: #d8f0e0; color: #13572d; }
+        .badge-102, .badge-601 { background: #fbdedd; color: #8a1f1b; }
         .btn { display: inline-block; border: 1px solid #0a5c8f; background: #0a5c8f; color: #fff; padding: 8px 16px; border-radius: 6px; font: inherit; cursor: pointer; }
         .btn:hover { background: #084a73; text-decoration: none; }
         .btn-light { background: #fff; color: #0a5c8f; }
@@ -65,6 +65,7 @@
         <b>Mini ERP</b>
         <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">Panel</a>
         <a href="{{ route('orders.index') }}" class="{{ request()->routeIs('orders.*') ? 'active' : '' }}">Satınalma</a>
+        <a href="{{ route('sales.index') }}" class="{{ request()->routeIs('sales.*') ? 'active' : '' }}">Satış</a>
         <a href="{{ route('stock') }}" class="{{ request()->routeIs('stock') ? 'active' : '' }}">Stok</a>
         <a href="{{ route('accounting') }}" class="{{ request()->routeIs('accounting') ? 'active' : '' }}">Muhasebe</a>
     </nav>

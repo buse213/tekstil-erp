@@ -10,7 +10,8 @@ use Illuminate\Database\Eloquent\Relations\MorphOne;
 class MaterialDocument extends Model
 {
     protected $fillable = [
-        'number', 'movement_type', 'posting_date', 'purchase_order_id', 'reversed_document_id',
+        'number', 'movement_type', 'posting_date', 'purchase_order_id',
+        'sales_order_id', 'reversed_document_id',
     ];
 
     protected $casts = ['posting_date' => 'date'];

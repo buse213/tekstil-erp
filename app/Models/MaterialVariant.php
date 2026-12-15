@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 class MaterialVariant extends Model
 {
@@ -26,5 +27,19 @@ class MaterialVariant extends Model
     public function stock(): int
     {
         return (int) $this->movements()->sum('quantity');
+    }
+
+    // Stok değeri = her hareketin miktar x maliyet toplamı
+    public function stockValue(): float
+    {
+        return round((float) $this->movements()->sum(DB::raw('quantity * unit_cost')), 2);
+    }
+
+    // Hareketli ortalama maliyet (SAP: MAP)
+    public function averageCost(): float
+    {
+        $stock = $this->stock();
+
+        return $stock > 0 ? round($this->stockValue() / $stock, 2) : 0.0;
     }
 }
