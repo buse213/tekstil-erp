@@ -1,0 +1,102 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\MaterialDocument;
+use App\Models\MaterialVariant;
+use App\Models\PurchaseOrder;
+use DomainException;
+use Illuminate\Support\Facades\DB;
+
+class GoodsReceiptService
+{
+    public function __construct(private NumberRangeService $numbers)
+    {
+    }
+
+    /**
+     * Mal girişi (101).
+     *
+     * @param  array  $quantities  [sipariş kalemi id => gelen miktar]
+     */
+    public function post(PurchaseOrder $order, array $quantities): MaterialDocument
+    {
+        if ($quantities === []) {
+            throw new DomainException('Mal girişi en az bir kalem içermeli.');
+        }
+
+        return DB::transaction(function () use ($order, $quantities) {
+            $order = PurchaseOrder::lockForUpdate()->findOrFail($order->id);
+
+            $document = MaterialDocument::create([
+                'number' => $this->numbers->next('MD'),
+                'movement_type' => '101',
+                'posting_date' => today(),
+                'purchase_order_id' => $order->id,
+            ]);
+
+            foreach ($quantities as $itemId => $quantity) {
+                $item = $order->items()->findOrFail($itemId);
+                $remaining = $item->quantity - $item->receivedQuantity();
+
+                if ($quantity <= 0 || $quantity > $remaining) {
+                    throw new DomainException("Geçersiz miktar: $quantity. Kalan: $remaining.");
+                }
+
+                $document->items()->create([
+                    'material_variant_id' => $item->material_variant_id,
+                    'purchase_order_item_id' => $item->id,
+                    'quantity' => $quantity,
+                    'unit_cost' => $item->unit_price,
+                ]);
+            }
+
+            $order->refreshStatus();
+
+            return $document;
+        });
+    }
+
+    /** Mal girişi iptali (102): silmez, eksi miktarla yeni belge açar. */
+    public function reverse(MaterialDocument $original): MaterialDocument
+    {
+        return DB::transaction(function () use ($original) {
+            $order = PurchaseOrder::lockForUpdate()->find($original->purchase_order_id);
+
+            if ($original->movement_type !== '101' || $order === null) {
+                throw new DomainException('Sadece mal girişi belgesi iptal edilebilir.');
+            }
+
+            if (MaterialDocument::where('reversed_document_id', $original->id)->exists()) {
+                throw new DomainException('Bu belge zaten iptal edilmiş.');
+            }
+
+            $document = MaterialDocument::create([
+                'number' => $this->numbers->next('MD'),
+                'movement_type' => '102',
+                'posting_date' => today(),
+                'purchase_order_id' => $order->id,
+                'reversed_document_id' => $original->id,
+            ]);
+
+            foreach ($original->items()->get() as $item) {
+                $variant = MaterialVariant::lockForUpdate()->findOrFail($item->material_variant_id);
+
+                if ($variant->stock() < $item->quantity) {
+                    throw new DomainException("{$variant->sku} stoğu iptal için yetersiz.");
+                }
+
+                $document->items()->create([
+                    'material_variant_id' => $item->material_variant_id,
+                    'purchase_order_item_id' => $item->purchase_order_item_id,
+                    'quantity' => -$item->quantity,
+                    'unit_cost' => $item->unit_cost,
+                ]);
+            }
+
+            $order->refreshStatus();
+
+            return $document;
+        });
+    }
+}
