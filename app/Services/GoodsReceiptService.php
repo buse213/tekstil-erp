@@ -10,8 +10,10 @@ use Illuminate\Support\Facades\DB;
 
 class GoodsReceiptService
 {
-    public function __construct(private NumberRangeService $numbers)
-    {
+    public function __construct(
+        private NumberRangeService $numbers,
+        private AccountingService $accounting,
+    ) {
     }
 
     /**
@@ -35,6 +37,8 @@ class GoodsReceiptService
                 'purchase_order_id' => $order->id,
             ]);
 
+            $value = 0;
+
             foreach ($quantities as $itemId => $quantity) {
                 $item = $order->items()->findOrFail($itemId);
                 $remaining = $item->quantity - $item->receivedQuantity();
@@ -48,6 +52,16 @@ class GoodsReceiptService
                     'purchase_order_item_id' => $item->id,
                     'quantity' => $quantity,
                     'unit_cost' => $item->unit_price,
+                ]);
+
+                $value += $quantity * (float) $item->unit_price;
+            }
+
+            // Bedelsiz malda (değer 0) muhasebe kaydı oluşmaz.
+            if ($value > 0) {
+                $this->accounting->post("Mal girişi {$document->number}", $document, [
+                    ['account' => '153', 'debit' => $value],
+                    ['account' => '329.01', 'credit' => $value],
                 ]);
             }
 
@@ -92,6 +106,10 @@ class GoodsReceiptService
                     'quantity' => -$item->quantity,
                     'unit_cost' => $item->unit_cost,
                 ]);
+            }
+
+            if ($original->journalEntry) {
+                $this->accounting->reverse($original->journalEntry, $document);
             }
 
             $order->refreshStatus();

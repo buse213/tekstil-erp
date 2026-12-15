@@ -5,6 +5,7 @@ namespace App\Models;
 use DomainException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphOne;
 
 class MaterialDocument extends Model
 {
@@ -23,5 +24,10 @@ class MaterialDocument extends Model
     public function items(): HasMany
     {
         return $this->hasMany(MaterialDocumentItem::class);
+    }
+
+    public function journalEntry(): MorphOne
+    {
+        return $this->morphOne(JournalEntry::class, 'source');
     }
 }
