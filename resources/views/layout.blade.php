@@ -15,7 +15,12 @@
         .side a { display: block; color: #c3d2dc; padding: 10px 12px; border-radius: 6px; margin-bottom: 2px; }
         .side a:hover { background: #21414f; text-decoration: none; }
         .side a.active { background: #2b5266; color: #fff; }
+        .user { margin-top: 24px; padding: 16px 12px 0; border-top: 1px solid #2b5266; color: #c3d2dc; font-size: 14px; }
+        .user span { display: block; margin-bottom: 8px; }
+        .user button { font: inherit; color: #fff; background: none; border: 1px solid #5b7c8d; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+        .user button:hover { background: #21414f; }
         main { flex: 1; min-width: 0; padding: 28px 32px; }
+        main.narrow { max-width: 460px; margin: 8vh auto 0; }
         .head { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 20px; }
         h1 { font-size: 24px; margin: 0; }
         h2 { font-size: 17px; margin: 0 0 14px; }
@@ -61,15 +66,24 @@
 </head>
 <body>
 <div class="shell">
+    @auth
     <nav class="side">
         <b>Mini ERP</b>
         <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">Panel</a>
         <a href="{{ route('orders.index') }}" class="{{ request()->routeIs('orders.*') ? 'active' : '' }}">Satınalma</a>
         <a href="{{ route('sales.index') }}" class="{{ request()->routeIs('sales.*') ? 'active' : '' }}">Satış</a>
         <a href="{{ route('stock') }}" class="{{ request()->routeIs('stock') ? 'active' : '' }}">Stok</a>
+        @can('view-accounting')
         <a href="{{ route('accounting') }}" class="{{ request()->routeIs('accounting') ? 'active' : '' }}">Muhasebe</a>
+        @endcan
+        <form method="POST" action="{{ route('logout') }}" class="user">
+            @csrf
+            <span>{{ auth()->user()->name }}</span>
+            <button type="submit">Çıkış yap</button>
+        </form>
     </nav>
-    <main>
+    @endauth
+    <main @guest class="narrow" @endguest>
         <div class="head">
             <h1>@yield('title')</h1>
             <div>@yield('action')</div>

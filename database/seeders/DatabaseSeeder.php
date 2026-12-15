@@ -10,6 +10,8 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        $this->call(UserSeeder::class);
+
         $this->material('TSH-001', 'Basic Tişört', 299.90, ['S', 'M', 'L'], ['SYH' => 'Siyah', 'BYZ' => 'Beyaz']);
         $this->material('JEAN-001', 'Slim Fit Jean', 899.90, ['30', '32'], ['MAV' => 'Mavi']);
 

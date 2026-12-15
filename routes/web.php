@@ -1,26 +1,42 @@
 <?php
 
+use App\Http\Controllers\LoginController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\PurchaseOrderController;
 use App\Http\Controllers\SalesOrderController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', [PageController::class, 'dashboard'])->name('dashboard');
-Route::get('/stok', [PageController::class, 'stock'])->name('stock');
-Route::get('/muhasebe', [PageController::class, 'accounting'])->name('accounting');
+Route::middleware('guest')->group(function () {
+    Route::get('/giris', [LoginController::class, 'show'])->name('login');
+    // Dakikada en fazla 5 deneme (şifre tahmin saldırısına karşı).
+    Route::post('/giris', [LoginController::class, 'login'])->middleware('throttle:5,1')->name('login.store');
+});
 
-Route::get('/siparisler', [PurchaseOrderController::class, 'index'])->name('orders.index');
-Route::get('/siparisler/yeni', [PurchaseOrderController::class, 'create'])->name('orders.create');
-Route::post('/siparisler', [PurchaseOrderController::class, 'store'])->name('orders.store');
-Route::get('/siparisler/{order}', [PurchaseOrderController::class, 'show'])->name('orders.show');
-Route::post('/siparisler/{order}/mal-girisi', [PurchaseOrderController::class, 'receive'])->name('orders.receive');
-Route::post('/siparisler/{order}/fatura', [PurchaseOrderController::class, 'invoice'])->name('orders.invoice');
-Route::post('/malzeme-belgeleri/{document}/iptal', [PurchaseOrderController::class, 'reverse'])->name('documents.reverse');
+// Buradan sonrası için giriş yapmış olmak şart.
+Route::middleware('auth')->group(function () {
+    Route::post('/cikis', [LoginController::class, 'logout'])->name('logout');
 
-Route::get('/satislar', [SalesOrderController::class, 'index'])->name('sales.index');
-Route::get('/satislar/yeni', [SalesOrderController::class, 'create'])->name('sales.create');
-Route::post('/satislar', [SalesOrderController::class, 'store'])->name('sales.store');
-Route::get('/satislar/{order}', [SalesOrderController::class, 'show'])->name('sales.show');
-Route::post('/satislar/{order}/sevkiyat', [SalesOrderController::class, 'deliver'])->name('sales.deliver');
-Route::post('/satislar/{order}/fatura', [SalesOrderController::class, 'invoice'])->name('sales.invoice');
-Route::post('/sevkiyatlar/{document}/iptal', [SalesOrderController::class, 'reverse'])->name('deliveries.reverse');
+    Route::get('/', [PageController::class, 'dashboard'])->name('dashboard');
+    Route::get('/stok', [PageController::class, 'stock'])->name('stock');
+    Route::get('/muhasebe', [PageController::class, 'accounting'])->middleware('can:view-accounting')->name('accounting');
+
+    Route::controller(PurchaseOrderController::class)->group(function () {
+        Route::get('/siparisler', 'index')->name('orders.index');
+        Route::get('/siparisler/yeni', 'create')->middleware('can:create-purchase-order')->name('orders.create');
+        Route::post('/siparisler', 'store')->middleware('can:create-purchase-order')->name('orders.store');
+        Route::get('/siparisler/{order}', 'show')->name('orders.show');
+        Route::post('/siparisler/{order}/mal-girisi', 'receive')->middleware('can:receive-goods')->name('orders.receive');
+        Route::post('/siparisler/{order}/fatura', 'invoice')->middleware('can:enter-supplier-invoice')->name('orders.invoice');
+        Route::post('/malzeme-belgeleri/{document}/iptal', 'reverse')->middleware('can:receive-goods')->name('documents.reverse');
+    });
+
+    Route::controller(SalesOrderController::class)->group(function () {
+        Route::get('/satislar', 'index')->name('sales.index');
+        Route::get('/satislar/yeni', 'create')->middleware('can:create-sales-order')->name('sales.create');
+        Route::post('/satislar', 'store')->middleware('can:create-sales-order')->name('sales.store');
+        Route::get('/satislar/{order}', 'show')->name('sales.show');
+        Route::post('/satislar/{order}/sevkiyat', 'deliver')->middleware('can:deliver-goods')->name('sales.deliver');
+        Route::post('/satislar/{order}/fatura', 'invoice')->middleware('can:issue-customer-invoice')->name('sales.invoice');
+        Route::post('/sevkiyatlar/{document}/iptal', 'reverse')->middleware('can:deliver-goods')->name('deliveries.reverse');
+    });
+});

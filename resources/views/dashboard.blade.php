@@ -5,12 +5,16 @@
 @section('content')
     <div class="stats">
         <div class="card"><span>Stok adedi</span><strong>{{ number_format($stockQuantity, 0, ',', '.') }}</strong></div>
+        @can('view-accounting')
         <div class="card"><span>Stok değeri (153)</span><strong>{{ number_format($stockValue, 2, ',', '.') }} ₺</strong></div>
         <div class="card"><span>Faturası beklenen (329.01)</span><strong>{{ number_format($uninvoiced, 2, ',', '.') }} ₺</strong></div>
+        @endcan
         <div class="card"><span>Bekleyen satınalma</span><strong>{{ $openOrders }}</strong></div>
+        @can('view-accounting')
         <div class="card"><span>Net satış (600)</span><strong>{{ number_format($sales, 2, ',', '.') }} ₺</strong></div>
         <div class="card"><span>Satılan malın maliyeti (621)</span><strong>{{ number_format($cost, 2, ',', '.') }} ₺</strong></div>
         <div class="card"><span>Brüt kâr</span><strong>{{ number_format($profit, 2, ',', '.') }} ₺</strong></div>
+        @endcan
         <div class="card"><span>Bekleyen satış</span><strong>{{ $openSales }}</strong></div>
     </div>
 

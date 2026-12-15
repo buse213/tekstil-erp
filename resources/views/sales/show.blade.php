@@ -16,7 +16,7 @@
             <thead>
                 <tr>
                     <th>Malzeme</th><th class="num">Fiyat</th><th class="num">Sipariş</th><th class="num">Sevk edilen</th>
-                    <th class="num">Kalan</th><th class="num">Depoda</th><th>Şimdi sevk et</th>
+                    <th class="num">Kalan</th><th class="num">Depoda</th>@can('deliver-goods')<th>Şimdi sevk et</th>@endcan
                 </tr>
             </thead>
             <tbody>
@@ -29,6 +29,7 @@
                         <td class="num">{{ $delivered }}</td>
                         <td class="num">{{ $item->quantity - $delivered }}</td>
                         <td class="num">{{ $item->variant->stock() }}</td>
+                        @can('deliver-goods')
                         <td>
                             @if ($item->quantity > $delivered)
                                 <input type="number" name="quantities[{{ $item->id }}]" value="{{ old('quantities.' . $item->id) }}" min="0" aria-label="Sevk miktarı">
@@ -36,16 +37,19 @@
                                 <span class="muted">Tamamı sevk edildi</span>
                             @endif
                         </td>
+                        @endcan
                     </tr>
                 @endforeach
             </tbody>
         </table>
 
+        @can('deliver-goods')
         @if ($order->status !== 'completed')
             <div class="actions">
                 <button type="submit" class="btn">Sevkiyatı kaydet</button>
             </div>
         @endif
+        @endcan
     </form>
 
     <div class="card">
@@ -65,7 +69,7 @@
                         <td class="num">
                             @if (in_array($document->id, $reversedIds))
                                 <span class="muted">İptal edildi</span>
-                            @elseif ($document->movement_type === '601')
+                            @elseif ($document->movement_type === '601' && auth()->user()->can('deliver-goods'))
                                 <form method="POST" action="{{ route('deliveries.reverse', $document) }}" onsubmit="return confirm('Bu sevkiyat iptal edilsin mi?')">
                                     @csrf
                                     <button type="submit" class="btn btn-danger">İptal et</button>
@@ -102,7 +106,7 @@
             </tbody>
         </table>
 
-        @if ($toInvoice > 0)
+        @if ($toInvoice > 0 && auth()->user()->can('issue-customer-invoice'))
             <form method="POST" action="{{ route('sales.invoice', $order) }}" class="actions">
                 @csrf
                 <button type="submit" class="btn">Sevk edilen {{ $toInvoice }} adedi faturala</button>

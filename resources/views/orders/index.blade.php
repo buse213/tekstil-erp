@@ -3,7 +3,9 @@
 @section('title', 'Satınalma siparişleri')
 
 @section('action')
+    @can('create-purchase-order')
     <a class="btn" href="{{ route('orders.create') }}">Yeni sipariş</a>
+    @endcan
 @endsection
 
 @section('content')

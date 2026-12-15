@@ -6,6 +6,7 @@ use App\Models\Account;
 use App\Models\MaterialVariant;
 use App\Models\Partner;
 use App\Models\SalesOrder;
+use App\Models\User;
 use App\Services\CustomerInvoiceService;
 use App\Services\DeliveryService;
 use App\Services\GoodsReceiptService;
@@ -138,6 +139,8 @@ class SalesTest extends TestCase
 
     public function test_satis_ekranlari(): void
     {
+        $this->actingAs(User::where('email', 'admin@mini-erp.test')->firstOrFail());
+
         $this->post('/satislar', [
             'partner_id' => Partner::where('code', 'BP-002')->firstOrFail()->id,
             'items' => [['material_variant_id' => $this->variant->id, 'quantity' => 50, 'unit_price' => 299.90]],

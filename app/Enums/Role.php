@@ -1,0 +1,53 @@
+<?php
+
+namespace App\Enums;
+
+enum Role: string
+{
+    case Admin = 'admin';
+    case Purchasing = 'purchasing';
+    case Warehouse = 'warehouse';
+    case Sales = 'sales';
+    case Accounting = 'accounting';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::Admin => 'Yönetici',
+            self::Purchasing => 'Satınalmacı',
+            self::Warehouse => 'Depocu',
+            self::Sales => 'Satışçı',
+            self::Accounting => 'Muhasebeci',
+        };
+    }
+
+    /**
+     * Görevler ayrılığı: siparişi açan, malı alan ve faturayı giren farklı kişilerdir.
+     *
+     * @return list<string>
+     */
+    public function permissions(): array
+    {
+        return match ($this) {
+            self::Admin => self::allPermissions(),
+            self::Purchasing => ['create-purchase-order'],
+            self::Warehouse => ['receive-goods', 'deliver-goods'],
+            self::Sales => ['create-sales-order'],
+            self::Accounting => ['enter-supplier-invoice', 'issue-customer-invoice', 'view-accounting'],
+        };
+    }
+
+    /** @return list<string> */
+    public static function allPermissions(): array
+    {
+        return [
+            'create-purchase-order',
+            'receive-goods',
+            'enter-supplier-invoice',
+            'create-sales-order',
+            'deliver-goods',
+            'issue-customer-invoice',
+            'view-accounting',
+        ];
+    }
+}

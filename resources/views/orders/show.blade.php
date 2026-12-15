@@ -16,7 +16,7 @@
             <thead>
                 <tr>
                     <th>Malzeme</th><th class="num">Birim fiyat</th><th class="num">Sipariş</th>
-                    <th class="num">Gelen</th><th class="num">Kalan</th><th>Şimdi gelen</th>
+                    <th class="num">Gelen</th><th class="num">Kalan</th>@can('receive-goods')<th>Şimdi gelen</th>@endcan
                 </tr>
             </thead>
             <tbody>
@@ -28,6 +28,7 @@
                         <td class="num">{{ $item->quantity }}</td>
                         <td class="num">{{ $received }}</td>
                         <td class="num">{{ $item->quantity - $received }}</td>
+                        @can('receive-goods')
                         <td>
                             @if ($item->quantity > $received)
                                 <input type="number" name="quantities[{{ $item->id }}]" value="{{ old('quantities.' . $item->id) }}" min="0" aria-label="Şimdi gelen miktar">
@@ -35,16 +36,19 @@
                                 <span class="muted">Tamamı geldi</span>
                             @endif
                         </td>
+                        @endcan
                     </tr>
                 @endforeach
             </tbody>
         </table>
 
+        @can('receive-goods')
         @if ($order->status !== 'completed')
             <div class="actions">
                 <button type="submit" class="btn">Mal girişini kaydet</button>
             </div>
         @endif
+        @endcan
     </form>
 
     <div class="card">
@@ -64,7 +68,7 @@
                         <td class="num">
                             @if (in_array($document->id, $reversedIds))
                                 <span class="muted">İptal edildi</span>
-                            @elseif ($document->movement_type === '101')
+                            @elseif ($document->movement_type === '101' && auth()->user()->can('receive-goods'))
                                 <form method="POST" action="{{ route('documents.reverse', $document) }}" onsubmit="return confirm('Bu mal girişi iptal edilsin mi?')">
                                     @csrf
                                     <button type="submit" class="btn btn-danger">İptal et</button>
@@ -79,6 +83,7 @@
         </table>
     </div>
 
+    @can('enter-supplier-invoice')
     <form method="POST" action="{{ route('orders.invoice', $order) }}" class="card">
         @csrf
         <h2>Satıcı faturası gir</h2>
@@ -107,6 +112,7 @@
             <button type="submit" class="btn">Faturayı kaydet</button>
         </div>
     </form>
+    @endcan
 
     <div class="card">
         <h2>Faturalar</h2>

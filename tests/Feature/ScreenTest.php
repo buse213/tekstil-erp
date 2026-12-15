@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\MaterialVariant;
 use App\Models\Partner;
 use App\Models\PurchaseOrder;
+use App\Models\User;
 use Database\Seeders\PurchaseDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -17,6 +18,7 @@ class ScreenTest extends TestCase
     {
         parent::setUp();
         $this->seed();
+        $this->actingAs(User::where('email', 'admin@mini-erp.test')->firstOrFail());
     }
 
     public function test_butun_ekranlar_acilir(): void
