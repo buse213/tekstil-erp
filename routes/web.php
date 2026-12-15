@@ -13,4 +13,5 @@ Route::get('/siparisler/yeni', [PurchaseOrderController::class, 'create'])->name
 Route::post('/siparisler', [PurchaseOrderController::class, 'store'])->name('orders.store');
 Route::get('/siparisler/{order}', [PurchaseOrderController::class, 'show'])->name('orders.show');
 Route::post('/siparisler/{order}/mal-girisi', [PurchaseOrderController::class, 'receive'])->name('orders.receive');
+Route::post('/siparisler/{order}/fatura', [PurchaseOrderController::class, 'invoice'])->name('orders.invoice');
 Route::post('/malzeme-belgeleri/{document}/iptal', [PurchaseOrderController::class, 'reverse'])->name('documents.reverse');

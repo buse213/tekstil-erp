@@ -78,4 +78,56 @@
             </tbody>
         </table>
     </div>
+
+    <form method="POST" action="{{ route('orders.invoice', $order) }}" class="card">
+        @csrf
+        <h2>Satıcı faturası gir</h2>
+        <div class="field">
+            <label for="vendor_invoice_number">Satıcının fatura numarası</label>
+            <input id="vendor_invoice_number" name="vendor_invoice_number" value="{{ old('vendor_invoice_number') }}" maxlength="30" required>
+        </div>
+        <table>
+            <thead>
+                <tr><th>Malzeme</th><th class="num">Gelen</th><th class="num">Faturalanan</th><th>Fatura miktarı</th><th>Fatura fiyatı (₺)</th></tr>
+            </thead>
+            <tbody>
+                @foreach ($order->items as $item)
+                    @php($open = $item->receivedQuantity() - $item->invoicedQuantity())
+                    <tr>
+                        <td>{{ $item->variant->sku }}</td>
+                        <td class="num">{{ $item->receivedQuantity() }}</td>
+                        <td class="num">{{ $item->invoicedQuantity() }}</td>
+                        <td><input type="number" name="lines[{{ $item->id }}][quantity]" value="{{ old('lines.' . $item->id . '.quantity', $open) }}" min="0" aria-label="Fatura miktarı"></td>
+                        <td><input type="number" name="lines[{{ $item->id }}][unit_price]" value="{{ old('lines.' . $item->id . '.unit_price', $item->unit_price) }}" min="0" step="0.01" aria-label="Fatura fiyatı" required></td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+        <div class="actions">
+            <button type="submit" class="btn">Faturayı kaydet</button>
+        </div>
+    </form>
+
+    <div class="card">
+        <h2>Faturalar</h2>
+        <table>
+            <thead>
+                <tr><th>Belge</th><th>Satıcı fatura no</th><th class="num">Net</th><th class="num">KDV</th><th class="num">Toplam</th><th>Muhasebe belgesi</th></tr>
+            </thead>
+            <tbody>
+                @forelse ($invoices as $invoice)
+                    <tr>
+                        <td>{{ $invoice->number }}</td>
+                        <td>{{ $invoice->vendor_invoice_number }}</td>
+                        <td class="num">{{ number_format((float) $invoice->net_amount, 2, ',', '.') }} ₺</td>
+                        <td class="num">{{ number_format((float) $invoice->vat_amount, 2, ',', '.') }} ₺</td>
+                        <td class="num">{{ number_format((float) $invoice->gross_amount, 2, ',', '.') }} ₺</td>
+                        <td>{{ $invoice->journalEntry?->number ?? 'Yok' }}</td>
+                    </tr>
+                @empty
+                    <tr><td colspan="6" class="muted">Henüz fatura yok.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
 @endsection

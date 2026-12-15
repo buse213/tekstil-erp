@@ -6,8 +6,10 @@ use App\Models\MaterialDocument;
 use App\Models\MaterialVariant;
 use App\Models\Partner;
 use App\Models\PurchaseOrder;
+use App\Models\SupplierInvoice;
 use App\Services\GoodsReceiptService;
 use App\Services\PurchaseOrderService;
+use App\Services\SupplierInvoiceService;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -67,6 +69,7 @@ class PurchaseOrderController extends Controller
             'order' => $order->load('partner', 'items.variant.material'),
             'documents' => $documents,
             'reversedIds' => $documents->pluck('reversed_document_id')->filter()->all(),
+            'invoices' => SupplierInvoice::with('journalEntry')->where('purchase_order_id', $order->id)->orderBy('id')->get(),
         ]);
     }
 
@@ -87,6 +90,30 @@ class PurchaseOrderController extends Controller
         }
 
         return back()->with('success', "Mal girişi {$document->number} kaydedildi. Stok ve muhasebe güncellendi.");
+    }
+
+    public function invoice(Request $request, PurchaseOrder $order, SupplierInvoiceService $service): RedirectResponse
+    {
+        $data = $request->validate([
+            'vendor_invoice_number' => ['required', 'string', 'max:30'],
+            'lines' => ['required', 'array'],
+            'lines.*.quantity' => ['nullable', 'integer', 'min:0'],
+            'lines.*.unit_price' => ['required', 'numeric', 'min:0'],
+        ], [], [
+            'vendor_invoice_number' => 'fatura numarası',
+            'lines.*.quantity' => 'fatura miktarı',
+            'lines.*.unit_price' => 'fatura fiyatı',
+        ]);
+
+        $lines = array_filter($data['lines'], fn ($line) => (int) ($line['quantity'] ?? 0) > 0);
+
+        try {
+            $invoice = $service->post($order, $data['vendor_invoice_number'], $lines);
+        } catch (DomainException $e) {
+            return back()->withInput()->withErrors($e->getMessage());
+        }
+
+        return back()->with('success', "Fatura {$invoice->number} kaydedildi. Satıcıya borç: {$invoice->gross_amount} ₺.");
     }
 
     public function reverse(MaterialDocument $document, GoodsReceiptService $service): RedirectResponse

@@ -49,4 +49,25 @@ class ScreenTest extends TestCase
         $this->post($url, ['quantities' => [$itemId => 50]])->assertSessionHasNoErrors();
         $this->assertSame(50, $variant->stock());
     }
+
+    public function test_ekrandan_fatura_girisi(): void
+    {
+        $this->seed(PurchaseDemoSeeder::class); // 60 adet gelmiş ve faturalanmış
+
+        $order = PurchaseOrder::firstOrFail();
+        $itemId = $order->items()->firstOrFail()->id;
+        $url = route('orders.invoice', $order);
+        $data = [
+            'vendor_invoice_number' => 'FTR-2',
+            'lines' => [$itemId => ['quantity' => 40, 'unit_price' => 120]],
+        ];
+
+        // Mal gelmeden fatura girilemez.
+        $this->post($url, $data)->assertSessionHasErrors();
+
+        $this->post(route('orders.receive', $order), ['quantities' => [$itemId => 40]])->assertSessionHasNoErrors();
+        $this->post($url, $data)->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('supplier_invoices', ['vendor_invoice_number' => 'FTR-2', 'gross_amount' => 5280]);
+    }
 }
