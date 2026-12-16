@@ -1,6 +1,6 @@
-# Mini ERP
+# Tekstil ERP
 
-Merkez deposu ve mağazaları olan bir tekstil firmasının **satınalma, stok, satış, mağaza, muhasebe ve ödeme** süreçlerini uçtan uca yöneten küçük bir ERP. ERP mantığını, özellikle SAP'deki modüllerin birbirine nasıl bağlandığını öğrenmek için Laravel ile geliştirildi.
+Merkez deposu ve mağazaları olan bir tekstil firmasının **satınalma, stok, satış, mağaza, muhasebe ve ödeme** süreçlerini uçtan uca yöneten bir ERP uygulaması. ERP mantığını, özellikle SAP'deki modüllerin birbirine nasıl bağlandığını öğrenmek için Laravel ile geliştirildi.
 
 ![Panel](docs/panel.png)
 
@@ -149,8 +149,8 @@ S/4HANA'da malzeme belgeleri MATDOC, muhasebe kalemleri ACDOCA tablosunda tutulu
 Gerekenler: PHP 8.2+, Composer, MySQL veya MariaDB.
 
 ```bash
-git clone https://github.com/buse213/mini-erp.git
-cd mini-erp
+git clone https://github.com/buse213/tekstil-erp.git
+cd tekstil-erp
 composer install
 cp .env.example .env
 php artisan key:generate

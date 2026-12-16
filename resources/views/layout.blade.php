@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title') · Mini ERP</title>
+    <title>@yield('title') · Tekstil ERP</title>
     <style>
         * { box-sizing: border-box; }
         body { margin: 0; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; color: #1c2b36; background: #f3f5f7; }
@@ -78,7 +78,7 @@
 <div class="shell">
     @auth
     <nav class="side">
-        <b>Mini ERP</b>
+        <b>Tekstil ERP</b>
         <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">Panel</a>
         <a href="{{ route('orders.index') }}" class="{{ request()->routeIs('orders.*') ? 'active' : '' }}">Satınalma</a>
         <a href="{{ route('sales.index') }}" class="{{ request()->routeIs('sales.*') ? 'active' : '' }}">Satış</a>
