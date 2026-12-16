@@ -7,6 +7,7 @@ use App\Models\MaterialDocument;
 use App\Models\MaterialVariant;
 use App\Models\Partner;
 use App\Models\SalesOrder;
+use App\Models\Warehouse;
 use App\Services\CustomerInvoiceService;
 use App\Services\DeliveryService;
 use App\Services\SalesOrderService;
@@ -62,7 +63,7 @@ class SalesOrderController extends Controller
 
     public function show(SalesOrder $order): View
     {
-        $documents = MaterialDocument::with('journalEntry')
+        $documents = MaterialDocument::with('journalEntry', 'items.warehouse')
             ->withSum('items', 'quantity')
             ->where('sales_order_id', $order->id)
             ->orderBy('id')
@@ -73,6 +74,7 @@ class SalesOrderController extends Controller
         return view('sales.show', [
             'order' => $order,
             'documents' => $documents,
+            'warehouses' => Warehouse::physical()->get(),
             'reversedIds' => $documents->pluck('reversed_document_id')->filter()->all(),
             'invoices' => CustomerInvoice::with('journalEntry')->where('sales_order_id', $order->id)->orderBy('id')->get(),
             'toInvoice' => $order->items->sum(fn ($item) => $item->deliveredQuantity() - $item->invoicedQuantity()),
@@ -82,14 +84,15 @@ class SalesOrderController extends Controller
     public function deliver(Request $request, SalesOrder $order, DeliveryService $service): RedirectResponse
     {
         $data = $request->validate([
+            'warehouse_id' => ['required', 'exists:warehouses,id'],
             'quantities' => ['required', 'array'],
             'quantities.*' => ['nullable', 'integer', 'min:0'],
-        ], [], ['quantities.*' => 'miktar']);
+        ], [], ['warehouse_id' => 'depo', 'quantities.*' => 'miktar']);
 
         $quantities = array_map('intval', array_filter($data['quantities']));
 
         try {
-            $document = $service->post($order, $quantities);
+            $document = $service->post($order, $quantities, Warehouse::findOrFail($data['warehouse_id']));
         } catch (DomainException $e) {
             return back()->withInput()->withErrors($e->getMessage());
         }

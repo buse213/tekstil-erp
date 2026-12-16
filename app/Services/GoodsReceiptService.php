@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\MaterialDocument;
 use App\Models\MaterialVariant;
 use App\Models\PurchaseOrder;
+use App\Models\Warehouse;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 
@@ -20,14 +21,21 @@ class GoodsReceiptService
      * Mal girişi (101).
      *
      * @param  array  $quantities  [sipariş kalemi id => gelen miktar]
+     * @param  Warehouse|null  $warehouse  Malın gireceği depo, verilmezse merkez
      */
-    public function post(PurchaseOrder $order, array $quantities): MaterialDocument
+    public function post(PurchaseOrder $order, array $quantities, ?Warehouse $warehouse = null): MaterialDocument
     {
+        $warehouse ??= Warehouse::main();
+
+        if ($warehouse->type === 'transit') {
+            throw new DomainException('Yoldaki stok depo olarak seçilemez.');
+        }
+
         if ($quantities === []) {
             throw new DomainException('Mal girişi en az bir kalem içermeli.');
         }
 
-        return DB::transaction(function () use ($order, $quantities) {
+        return DB::transaction(function () use ($order, $quantities, $warehouse) {
             $order = PurchaseOrder::lockForUpdate()->findOrFail($order->id);
 
             $document = MaterialDocument::create([
@@ -50,6 +58,7 @@ class GoodsReceiptService
                 $document->items()->create([
                     'material_variant_id' => $item->material_variant_id,
                     'purchase_order_item_id' => $item->id,
+                    'warehouse_id' => $warehouse->id,
                     'quantity' => $quantity,
                     'unit_cost' => $item->unit_price,
                 ]);
@@ -96,8 +105,8 @@ class GoodsReceiptService
             foreach ($original->items()->get() as $item) {
                 $variant = MaterialVariant::lockForUpdate()->findOrFail($item->material_variant_id);
 
-                if ($variant->stock() < $item->quantity) {
-                    throw new DomainException("{$variant->sku} stoğu iptal için yetersiz.");
+                if ($variant->stock($item->warehouse) < $item->quantity) {
+                    throw new DomainException("{$variant->sku}: {$item->warehouse->name} stoğu iptal için yetersiz.");
                 }
 
                 $orderItem = $order->items()->findOrFail($item->purchase_order_item_id);
@@ -109,6 +118,7 @@ class GoodsReceiptService
                 $document->items()->create([
                     'material_variant_id' => $item->material_variant_id,
                     'purchase_order_item_id' => $item->purchase_order_item_id,
+                    'warehouse_id' => $item->warehouse_id,
                     'quantity' => -$item->quantity,
                     'unit_cost' => $item->unit_cost,
                 ]);

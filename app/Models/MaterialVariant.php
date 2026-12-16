@@ -23,10 +23,12 @@ class MaterialVariant extends Model
         return $this->hasMany(MaterialDocumentItem::class);
     }
 
-    // Stok = hareketlerin toplamı
-    public function stock(): int
+    // Stok = hareketlerin toplamı. Depo verilirse yalnızca o deponun, verilmezse şirketin stoğu.
+    public function stock(?Warehouse $warehouse = null): int
     {
-        return (int) $this->movements()->sum('quantity');
+        return (int) $this->movements()
+            ->when($warehouse, fn ($query) => $query->where('warehouse_id', $warehouse->id))
+            ->sum('quantity');
     }
 
     // Stok değeri = her hareketin miktar x maliyet toplamı

@@ -6,16 +6,16 @@
     <div class="card">
         <table>
             <thead>
-                <tr><th>SKU</th><th>Malzeme</th><th>Beden</th><th>Renk</th><th class="num">Stok</th>@can('view-accounting')<th class="num">Ort. maliyet</th><th class="num">Değer</th>@endcan</tr>
+                <tr><th>Malzeme</th>@foreach ($warehouses as $warehouse)<th class="num">{{ $warehouse->name }}</th>@endforeach<th class="num">Toplam</th>@can('view-accounting')<th class="num">Ort. maliyet</th><th class="num">Değer</th>@endcan</tr>
             </thead>
             <tbody>
                 @foreach ($variants as $variant)
                     <tr>
-                        <td>{{ $variant->sku }}</td>
-                        <td>{{ $variant->material->name }}</td>
-                        <td>{{ $variant->size }}</td>
-                        <td>{{ $variant->color }}</td>
-                        <td class="num">{{ (int) $variant->movements_sum_quantity }} {{ $variant->material->unit }}</td>
+                        <td>{{ $variant->sku }}<br><span class="muted">{{ $variant->material->name }} · {{ $variant->size }} · {{ $variant->color }}</span></td>
+                        @foreach ($warehouses as $warehouse)
+                        <td class="num">{{ $variant->stock($warehouse) }}</td>
+                        @endforeach
+                        <td class="num"><strong>{{ $variant->stock() }}</strong></td>
                         @can('view-accounting')
                         <td class="num">{{ number_format($variant->averageCost(), 2, ',', '.') }} ₺</td>
                         <td class="num">{{ number_format($variant->stockValue(), 2, ',', '.') }} ₺</td>

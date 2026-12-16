@@ -12,6 +12,18 @@
     <form method="POST" action="{{ route('orders.receive', $order) }}" class="card">
         @csrf
         <h2>Kalemler ve mal girişi</h2>
+        @can('receive-goods')
+        @if ($order->status !== 'completed')
+            <div class="field">
+                <label for="warehouse_id">Malın gireceği depo</label>
+                <select id="warehouse_id" name="warehouse_id" required>
+                    @foreach ($warehouses as $warehouse)
+                        <option value="{{ $warehouse->id }}" @selected(old('warehouse_id') == $warehouse->id)>{{ $warehouse->code }} {{ $warehouse->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+        @endif
+        @endcan
         <table>
             <thead>
                 <tr>
@@ -55,13 +67,14 @@
         <h2>Malzeme belgeleri</h2>
         <table>
             <thead>
-                <tr><th>Belge</th><th>Hareket</th><th>Tarih</th><th class="num">Miktar</th><th>Muhasebe belgesi</th><th></th></tr>
+                <tr><th>Belge</th><th>Hareket</th><th>Depo</th><th>Tarih</th><th class="num">Miktar</th><th>Muhasebe belgesi</th><th></th></tr>
             </thead>
             <tbody>
                 @forelse ($documents as $document)
                     <tr>
                         <td>{{ $document->number }}</td>
                         <td><x-status :value="$document->movement_type" /></td>
+                        <td>{{ $document->items->first()?->warehouse->name }}</td>
                         <td>{{ $document->posting_date->format('d.m.Y') }}</td>
                         <td class="num">{{ sprintf('%+d', $document->items_sum_quantity) }}</td>
                         <td>{{ $document->journalEntry?->number ?? 'Yok' }}</td>
@@ -77,7 +90,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="muted">Henüz mal girişi yok.</td></tr>
+                    <tr><td colspan="7" class="muted">Henüz mal girişi yok.</td></tr>
                 @endforelse
             </tbody>
         </table>

@@ -5,6 +5,7 @@ use App\Http\Controllers\PageController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PurchaseOrderController;
 use App\Http\Controllers\SalesOrderController;
+use App\Http\Controllers\TransferController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -25,6 +26,15 @@ Route::middleware('auth')->group(function () {
         Route::get('/odemeler', 'index')->name('payments');
         Route::post('/odemeler/satici/{invoice}', 'paySupplier')->name('payments.pay');
         Route::post('/odemeler/musteri/{invoice}', 'collectFromCustomer')->name('payments.collect');
+    });
+
+    Route::controller(TransferController::class)->group(function () {
+        Route::get('/transferler', 'index')->name('transfers.index');
+        Route::get('/transferler/yeni', 'create')->middleware('can:transfer-stock')->name('transfers.create');
+        Route::post('/transferler', 'store')->middleware('can:transfer-stock')->name('transfers.store');
+        Route::get('/transferler/{transfer}', 'show')->name('transfers.show');
+        Route::post('/transferler/{transfer}/teslim', 'receive')->middleware('can:transfer-stock')->name('transfers.receive');
+        Route::post('/transferler/{transfer}/iptal', 'cancel')->middleware('can:transfer-stock')->name('transfers.cancel');
     });
 
     Route::controller(PurchaseOrderController::class)->group(function () {

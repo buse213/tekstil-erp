@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\MaterialDocument;
 use App\Models\MaterialVariant;
 use App\Models\SalesOrder;
+use App\Models\Warehouse;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 
@@ -20,14 +21,21 @@ class DeliveryService
      * Sevkiyat (601): stok düşer, maliyet 621 hesabına yazılır.
      *
      * @param  array  $quantities  [sipariş kalemi id => sevk miktarı]
+     * @param  Warehouse|null  $warehouse  Malın çıkacağı depo, verilmezse merkez
      */
-    public function post(SalesOrder $order, array $quantities): MaterialDocument
+    public function post(SalesOrder $order, array $quantities, ?Warehouse $warehouse = null): MaterialDocument
     {
+        $warehouse ??= Warehouse::main();
+
+        if ($warehouse->type === 'transit') {
+            throw new DomainException('Yoldaki stok depo olarak seçilemez.');
+        }
+
         if ($quantities === []) {
             throw new DomainException('Sevkiyat en az bir kalem içermeli.');
         }
 
-        return DB::transaction(function () use ($order, $quantities) {
+        return DB::transaction(function () use ($order, $quantities, $warehouse) {
             $order = SalesOrder::lockForUpdate()->findOrFail($order->id);
 
             $document = MaterialDocument::create([
@@ -50,8 +58,10 @@ class DeliveryService
                 // Satırı kilitle: iki kişi aynı son ürünü satamasın.
                 $variant = MaterialVariant::lockForUpdate()->findOrFail($item->material_variant_id);
 
-                if ($variant->stock() < $quantity) {
-                    throw new DomainException("{$variant->sku} stoğu yetersiz. Mevcut: {$variant->stock()}.");
+                $available = $variant->stock($warehouse);
+
+                if ($available < $quantity) {
+                    throw new DomainException("{$variant->sku}: {$warehouse->name} stoğu yetersiz. Mevcut: $available.");
                 }
 
                 $unitCost = $variant->averageCost();
@@ -59,6 +69,7 @@ class DeliveryService
                 $document->items()->create([
                     'material_variant_id' => $variant->id,
                     'sales_order_item_id' => $item->id,
+                    'warehouse_id' => $warehouse->id,
                     'quantity' => -$quantity,
                     'unit_cost' => $unitCost,
                 ]);
@@ -112,6 +123,7 @@ class DeliveryService
                 $document->items()->create([
                     'material_variant_id' => $item->material_variant_id,
                     'sales_order_item_id' => $item->sales_order_item_id,
+                    'warehouse_id' => $item->warehouse_id,
                     'quantity' => -$item->quantity,
                     'unit_cost' => $item->unit_cost,
                 ]);

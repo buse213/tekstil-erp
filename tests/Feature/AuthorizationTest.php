@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\MaterialVariant;
 use App\Models\PurchaseOrder;
 use App\Models\User;
+use App\Models\Warehouse;
 use Database\Seeders\PurchaseDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -66,7 +67,7 @@ class AuthorizationTest extends TestCase
     {
         $this->loginAs('warehouse');
 
-        $this->post(route('orders.receive', $this->order), ['quantities' => [$this->itemId => 40]])
+        $this->post(route('orders.receive', $this->order), ['warehouse_id' => Warehouse::main()->id, 'quantities' => [$this->itemId => 40]])
             ->assertSessionHasNoErrors()
             ->assertRedirect();
         $this->assertSame(100, MaterialVariant::where('sku', 'TSH-001-M-SYH')->firstOrFail()->stock());
@@ -86,7 +87,7 @@ class AuthorizationTest extends TestCase
             ->assertOk()
             ->assertSee('Faturayı kaydet')
             ->assertDontSee('Mal girişini kaydet');
-        $this->post(route('orders.receive', $this->order), ['quantities' => [$this->itemId => 40]])->assertForbidden();
+        $this->post(route('orders.receive', $this->order), ['warehouse_id' => Warehouse::main()->id, 'quantities' => [$this->itemId => 40]])->assertForbidden();
     }
 
     public function test_rolu_olmayan_islem_yapamaz(): void

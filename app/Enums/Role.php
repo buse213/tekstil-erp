@@ -33,7 +33,7 @@ enum Role: string
         return match ($this) {
             self::Admin => self::allPermissions(),
             self::Purchasing => ['create-purchase-order'],
-            self::Warehouse => ['receive-goods', 'deliver-goods'],
+            self::Warehouse => ['receive-goods', 'deliver-goods', 'transfer-stock'],
             self::Sales => ['create-sales-order'],
             self::Accounting => ['enter-supplier-invoice', 'issue-customer-invoice', 'view-accounting'],
             self::Treasury => ['record-payment'],
@@ -52,6 +52,7 @@ enum Role: string
             'issue-customer-invoice',
             'view-accounting',
             'record-payment',
+            'transfer-stock',
         ];
     }
 }

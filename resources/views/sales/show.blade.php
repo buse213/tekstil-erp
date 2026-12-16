@@ -12,11 +12,23 @@
     <form method="POST" action="{{ route('sales.deliver', $order) }}" class="card">
         @csrf
         <h2>Kalemler ve sevkiyat</h2>
+        @can('deliver-goods')
+        @if ($order->status !== 'completed')
+            <div class="field">
+                <label for="warehouse_id">Malın çıkacağı depo</label>
+                <select id="warehouse_id" name="warehouse_id" required>
+                    @foreach ($warehouses as $warehouse)
+                        <option value="{{ $warehouse->id }}" @selected(old('warehouse_id') == $warehouse->id)>{{ $warehouse->code }} {{ $warehouse->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+        @endif
+        @endcan
         <table>
             <thead>
                 <tr>
                     <th>Malzeme</th><th class="num">Fiyat</th><th class="num">Sipariş</th><th class="num">Sevk edilen</th>
-                    <th class="num">Kalan</th><th class="num">Depoda</th>@can('deliver-goods')<th>Şimdi sevk et</th>@endcan
+                    <th class="num">Kalan</th><th>Depolarda</th>@can('deliver-goods')<th>Şimdi sevk et</th>@endcan
                 </tr>
             </thead>
             <tbody>
@@ -28,7 +40,7 @@
                         <td class="num">{{ $item->quantity }}</td>
                         <td class="num">{{ $delivered }}</td>
                         <td class="num">{{ $item->quantity - $delivered }}</td>
-                        <td class="num">{{ $item->variant->stock() }}</td>
+                        <td>@foreach ($warehouses as $warehouse)<div>{{ $warehouse->code }}: {{ $item->variant->stock($warehouse) }}</div>@endforeach</td>
                         @can('deliver-goods')
                         <td>
                             @if ($item->quantity > $delivered)
@@ -56,13 +68,14 @@
         <h2>Sevkiyat belgeleri</h2>
         <table>
             <thead>
-                <tr><th>Belge</th><th>Hareket</th><th>Tarih</th><th class="num">Miktar</th><th>Muhasebe belgesi</th><th></th></tr>
+                <tr><th>Belge</th><th>Hareket</th><th>Depo</th><th>Tarih</th><th class="num">Miktar</th><th>Muhasebe belgesi</th><th></th></tr>
             </thead>
             <tbody>
                 @forelse ($documents as $document)
                     <tr>
                         <td>{{ $document->number }}</td>
                         <td><x-status :value="$document->movement_type" /></td>
+                        <td>{{ $document->items->first()?->warehouse->name }}</td>
                         <td>{{ $document->posting_date->format('d.m.Y') }}</td>
                         <td class="num">{{ sprintf('%+d', $document->items_sum_quantity) }}</td>
                         <td>{{ $document->journalEntry?->number ?? 'Yok' }}</td>
@@ -78,7 +91,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="muted">Henüz sevkiyat yok.</td></tr>
+                    <tr><td colspan="7" class="muted">Henüz sevkiyat yok.</td></tr>
                 @endforelse
             </tbody>
         </table>

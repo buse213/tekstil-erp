@@ -6,6 +6,7 @@ use App\Models\MaterialVariant;
 use App\Models\Partner;
 use App\Models\PurchaseOrder;
 use App\Models\User;
+use App\Models\Warehouse;
 use Database\Seeders\PurchaseDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -45,10 +46,10 @@ class ScreenTest extends TestCase
         $url = route('orders.receive', $order);
         $itemId = $order->items()->firstOrFail()->id;
 
-        $this->post($url, ['quantities' => [$itemId => 51]])->assertSessionHasErrors();
+        $this->post($url, ['warehouse_id' => Warehouse::main()->id, 'quantities' => [$itemId => 51]])->assertSessionHasErrors();
         $this->assertSame(0, $variant->stock());
 
-        $this->post($url, ['quantities' => [$itemId => 50]])->assertSessionHasNoErrors();
+        $this->post($url, ['warehouse_id' => Warehouse::main()->id, 'quantities' => [$itemId => 50]])->assertSessionHasNoErrors();
         $this->assertSame(50, $variant->stock());
     }
 
@@ -67,7 +68,7 @@ class ScreenTest extends TestCase
         // Mal gelmeden fatura girilemez.
         $this->post($url, $data)->assertSessionHasErrors();
 
-        $this->post(route('orders.receive', $order), ['quantities' => [$itemId => 40]])->assertSessionHasNoErrors();
+        $this->post(route('orders.receive', $order), ['warehouse_id' => Warehouse::main()->id, 'quantities' => [$itemId => 40]])->assertSessionHasNoErrors();
         $this->post($url, $data)->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('supplier_invoices', ['vendor_invoice_number' => 'FTR-2', 'gross_amount' => 5280]);

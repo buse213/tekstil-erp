@@ -7,6 +7,7 @@ use App\Models\MaterialVariant;
 use App\Models\Partner;
 use App\Models\PurchaseOrder;
 use App\Models\SupplierInvoice;
+use App\Models\Warehouse;
 use App\Services\GoodsReceiptService;
 use App\Services\PurchaseOrderService;
 use App\Services\SupplierInvoiceService;
@@ -59,7 +60,7 @@ class PurchaseOrderController extends Controller
 
     public function show(PurchaseOrder $order): View
     {
-        $documents = MaterialDocument::with('journalEntry')
+        $documents = MaterialDocument::with('journalEntry', 'items.warehouse')
             ->withSum('items', 'quantity')
             ->where('purchase_order_id', $order->id)
             ->orderBy('id')
@@ -68,6 +69,7 @@ class PurchaseOrderController extends Controller
         return view('orders.show', [
             'order' => $order->load('partner', 'items.variant.material'),
             'documents' => $documents,
+            'warehouses' => Warehouse::physical()->get(),
             'reversedIds' => $documents->pluck('reversed_document_id')->filter()->all(),
             'invoices' => SupplierInvoice::with('journalEntry')->where('purchase_order_id', $order->id)->orderBy('id')->get(),
         ]);
@@ -76,15 +78,16 @@ class PurchaseOrderController extends Controller
     public function receive(Request $request, PurchaseOrder $order, GoodsReceiptService $service): RedirectResponse
     {
         $data = $request->validate([
+            'warehouse_id' => ['required', 'exists:warehouses,id'],
             'quantities' => ['required', 'array'],
             'quantities.*' => ['nullable', 'integer', 'min:0'],
-        ], [], ['quantities.*' => 'miktar']);
+        ], [], ['warehouse_id' => 'depo', 'quantities.*' => 'miktar']);
 
         // Boş ve sıfır satırları at, kalanı sayıya çevir.
         $quantities = array_map('intval', array_filter($data['quantities']));
 
         try {
-            $document = $service->post($order, $quantities);
+            $document = $service->post($order, $quantities, Warehouse::findOrFail($data['warehouse_id']));
         } catch (DomainException $e) {
             return back()->withInput()->withErrors($e->getMessage());
         }

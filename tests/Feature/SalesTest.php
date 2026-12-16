@@ -7,6 +7,7 @@ use App\Models\MaterialVariant;
 use App\Models\Partner;
 use App\Models\SalesOrder;
 use App\Models\User;
+use App\Models\Warehouse;
 use App\Services\CustomerInvoiceService;
 use App\Services\DeliveryService;
 use App\Services\GoodsReceiptService;
@@ -149,7 +150,7 @@ class SalesTest extends TestCase
         $order = SalesOrder::firstOrFail();
         $itemId = $order->items()->firstOrFail()->id;
 
-        $this->post(route('sales.deliver', $order), ['quantities' => [$itemId => 50]])->assertSessionHasNoErrors();
+        $this->post(route('sales.deliver', $order), ['warehouse_id' => Warehouse::main()->id, 'quantities' => [$itemId => 50]])->assertSessionHasNoErrors();
         $this->post(route('sales.invoice', $order))->assertSessionHasNoErrors();
 
         foreach (['/satislar', '/satislar/yeni', '/stok', '/muhasebe'] as $url) {

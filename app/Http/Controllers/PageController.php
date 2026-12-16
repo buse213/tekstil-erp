@@ -9,6 +9,7 @@ use App\Models\MaterialDocumentItem;
 use App\Models\MaterialVariant;
 use App\Models\PurchaseOrder;
 use App\Models\SalesOrder;
+use App\Models\Warehouse;
 use Illuminate\View\View;
 
 class PageController extends Controller
@@ -29,15 +30,19 @@ class PageController extends Controller
             'sales' => $sales,
             'cost' => $cost,
             'profit' => $sales - $cost,
-            'documents' => MaterialDocument::withSum('items', 'quantity')->latest('id')->take(8)->get(),
+            'documents' => MaterialDocument::withSum('items', 'quantity')
+                ->withSum(['items as moved_quantity' => fn ($query) => $query->where('quantity', '>', 0)], 'quantity')
+                ->latest('id')
+                ->take(8)
+                ->get(),
         ]);
     }
 
     public function stock(): View
     {
         return view('stock', [
+            'warehouses' => Warehouse::orderBy('id')->get(),
             'variants' => MaterialVariant::with('material')
-                ->withSum('movements', 'quantity')
                 ->orderBy('sku')
                 ->get(),
         ]);
