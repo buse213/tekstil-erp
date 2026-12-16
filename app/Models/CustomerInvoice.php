@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\HasPayments;
+use App\Models\Concerns\Reversible;
 use DomainException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,11 +13,11 @@ use Illuminate\Database\Eloquent\Relations\MorphOne;
 
 class CustomerInvoice extends Model
 {
-    use Auditable, HasPayments;
+    use Auditable, HasPayments, Reversible;
 
     protected $fillable = [
         'number', 'partner_id', 'sales_order_id',
-        'posting_date', 'net_amount', 'vat_amount', 'gross_amount',
+        'posting_date', 'net_amount', 'vat_amount', 'gross_amount', 'reversed_id',
     ];
 
     protected $casts = [
@@ -49,6 +50,6 @@ class CustomerInvoice extends Model
 
     public function auditName(): string
     {
-        return 'Müşteri faturası';
+        return $this->isReversal() ? 'Müşteri faturası iptali' : 'Müşteri faturası';
     }
 }

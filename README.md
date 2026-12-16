@@ -29,7 +29,7 @@ flowchart LR
 ## Temel kurallar
 
 1. **Stok elle değiştirilmez.** Stok, giriş ve çıkış hareketlerinin toplamıdır.
-2. **Kesinleşen belge değiştirilmez ve silinmez.** Mal girişi, sevkiyat ve yoldaki transfer ters kayıtla iptal edilir.
+2. **Kesinleşen belge değiştirilmez ve silinmez.** Mal girişi, sevkiyat, fatura, ödeme ve yoldaki transfer ters kayıtla iptal edilir.
 3. **Belgeler zincirdir.** Gelmeyen mal faturalanamaz, sevk edilmeyen mal için fatura kesilemez.
 4. **Borç her zaman alacağa eşittir.** Dengesiz muhasebe kaydı reddedilir.
 5. **Ya hepsi ya hiçbiri.** Muhasebe kaydı oluşmazsa stok hareketi de geri alınır.
@@ -43,6 +43,7 @@ flowchart LR
 - **Çoklu depo ve iki adımlı transfer:** Yoldaki mal ayrı izlenir, şirketin toplam stoğu değişmez
 - **Kör sayım:** Sayan kişi sayım ekranında sistem miktarını görmez, farkı başka biri onaylar
 - **Mağaza kasası:** Fiş, stok çıkışı, gelir ve maliyet tek işlemde yazılır, gün sonunda kasa farkı bulunur
+- **Mağaza iadesi:** Fişten kısmi iade alınır, mal çıktığı maliyetle stoğa, para ödendiği yoldan müşteriye döner
 - **İkmal önerisi:** Son 4 haftanın ağırlıklı satış ortalamasından mağaza ihtiyacını hesaplar, merkezdeki mal yetmezse oranlı paylaştırır
 - **Kısmi** teslimat, sevkiyat, faturalama ve ödeme
 - **Görevler ayrılığı:** Siparişi açan, malı alan, faturayı giren ve parayı ödeyen farklı rollerdir
@@ -64,6 +65,9 @@ flowchart LR
 | Sayım fazlası | 153 Ticari Mallar | 397 Sayım ve Tesellüm Fazlaları |
 | Mağaza satışı (gelir) | 100 Kasa veya 108 Kredi Kartı | 600 Yurt İçi Satışlar, 391 Hesaplanan KDV |
 | Mağaza satışı (maliyet) | 621 Satılan Ticari Mallar Maliyeti | 153 Ticari Mallar |
+| Mağaza iadesi (gelir) | 610 Satıştan İadeler, 191 İndirilecek KDV | 100 Kasa veya 108 Kredi Kartı |
+| Mağaza iadesi (maliyet) | 153 Ticari Mallar | 621 Satılan Ticari Mallar Maliyeti |
+| Fatura veya ödeme iptali | İlk kaydın alacağı | İlk kaydın borcu |
 | Kasa açığı | 197 Sayım ve Tesellüm Noksanları | 100 Kasa |
 | Kasadan bankaya | 102 Bankalar | 100 Kasa |
 
@@ -164,7 +168,7 @@ Yalnızca yerel ortamda oluşturulur. Hepsinin şifresi `password`.
 php artisan test
 ```
 
-73 test, iş kurallarını ve yetkileri doğrular. Testler bellekte çalışan SQLite kullanır, MySQL verisine dokunmaz.
+81 test, iş kurallarını ve yetkileri doğrular. Testler bellekte çalışan SQLite kullanır, MySQL verisine dokunmaz.
 
 Mizanı terminalden görmek için: `php artisan erp:mizan`
 
@@ -182,7 +186,8 @@ app/
 
 ## Kapsam dışı
 
-- Fatura ve ödeme iptali, mağaza iadesi
+- Toptan müşteri ve satıcı iadesi
+- İade ve iptallerde ikinci kişi onayı
 - Kredi kartı tahsilatının bankaya geçişi
 - Mevsimsellik ve stoksuz günlerin tahmine etkisi
 - Satınalma fiyat farkı toleransı

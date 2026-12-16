@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Partner;
 use App\Models\PurchaseOrder;
 use App\Models\SupplierInvoice;
 use DomainException;
@@ -29,8 +30,13 @@ class SupplierInvoiceService
         return DB::transaction(function () use ($order, $vendorInvoiceNumber, $lines) {
             $order = PurchaseOrder::lockForUpdate()->findOrFail($order->id);
 
+            // Satıcıyı kilitle: aynı fatura iki siparişe aynı anda girilemesin. İptal edilmiş fatura sayılmaz.
+            Partner::lockForUpdate()->findOrFail($order->partner_id);
+
             $exists = SupplierInvoice::where('partner_id', $order->partner_id)
                 ->where('vendor_invoice_number', $vendorInvoiceNumber)
+                ->whereNull('reversed_id')
+                ->whereDoesntHave('reversal')
                 ->exists();
 
             if ($exists) {
@@ -88,6 +94,42 @@ class SupplierInvoiceService
             $this->accounting->post("Satıcı faturası $vendorInvoiceNumber", $invoice, $journal);
 
             return $invoice;
+        });
+    }
+
+    /** Fatura iptali (SAP: MR8M): borç silinir, tutar yeniden ara hesapta bekler. */
+    public function reverse(SupplierInvoice $invoice): SupplierInvoice
+    {
+        return DB::transaction(function () use ($invoice) {
+            PurchaseOrder::lockForUpdate()->findOrFail($invoice->purchase_order_id);
+            $invoice = SupplierInvoice::lockForUpdate()->findOrFail($invoice->id);
+
+            $invoice->assertReversible();
+            $invoice->assertUnpaid();
+
+            $reversal = SupplierInvoice::create([
+                'number' => $this->numbers->next('IV'),
+                'vendor_invoice_number' => $invoice->vendor_invoice_number,
+                'partner_id' => $invoice->partner_id,
+                'purchase_order_id' => $invoice->purchase_order_id,
+                'posting_date' => today(),
+                'net_amount' => -(float) $invoice->net_amount,
+                'vat_amount' => -(float) $invoice->vat_amount,
+                'gross_amount' => -(float) $invoice->gross_amount,
+                'reversed_id' => $invoice->id,
+            ]);
+
+            // Eksi miktar, siparişteki "faturalanan" toplamını geri düşürür.
+            $reversal->items()->createMany($invoice->items()->get()->map(fn ($item) => [
+                'purchase_order_item_id' => $item->purchase_order_item_id,
+                'quantity' => -$item->quantity,
+                'unit_price' => $item->unit_price,
+                'vat_rate' => $item->vat_rate,
+            ])->all());
+
+            $this->accounting->reverse($invoice->journalEntry, $reversal);
+
+            return $reversal;
         });
     }
 

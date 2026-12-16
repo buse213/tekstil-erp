@@ -49,6 +49,7 @@ class MaterialDocument extends Model
             '601' => 'Sevkiyat',
             '602' => 'Sevkiyat iptali',
             '251' => 'Mağaza çıkışı',
+            '252' => 'Mağaza iade girişi',
             '303' => 'Transfer çıkışı',
             '304' => 'Transfer iptali',
             '305' => 'Transfer girişi',

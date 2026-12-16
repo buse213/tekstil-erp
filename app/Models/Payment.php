@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Models\Concerns\Reversible;
 use DomainException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,9 +12,9 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 class Payment extends Model
 {
-    use Auditable;
+    use Auditable, Reversible;
 
-    protected $fillable = ['number', 'invoice_type', 'invoice_id', 'partner_id', 'posting_date', 'amount'];
+    protected $fillable = ['number', 'invoice_type', 'invoice_id', 'partner_id', 'posting_date', 'amount', 'reversed_id'];
 
     protected $casts = ['posting_date' => 'date', 'amount' => 'decimal:2'];
 
@@ -40,6 +41,8 @@ class Payment extends Model
 
     public function auditName(): string
     {
-        return $this->invoice_type === SupplierInvoice::class ? 'Ödeme' : 'Tahsilat';
+        $name = $this->invoice_type === SupplierInvoice::class ? 'Ödeme' : 'Tahsilat';
+
+        return $this->isReversal() ? "$name iptali" : $name;
     }
 }

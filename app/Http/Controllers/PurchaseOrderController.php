@@ -71,7 +71,7 @@ class PurchaseOrderController extends Controller
             'documents' => $documents,
             'warehouses' => Warehouse::physical()->get(),
             'reversedIds' => $documents->pluck('reversed_document_id')->filter()->all(),
-            'invoices' => SupplierInvoice::with('journalEntry')->where('purchase_order_id', $order->id)->orderBy('id')->get(),
+            'invoices' => SupplierInvoice::with('journalEntry', 'reversal')->where('purchase_order_id', $order->id)->orderBy('id')->get(),
         ]);
     }
 
@@ -117,6 +117,17 @@ class PurchaseOrderController extends Controller
         }
 
         return back()->with('success', "Fatura {$invoice->number} kaydedildi. Satıcıya borç: {$invoice->gross_amount} ₺.");
+    }
+
+    public function reverseInvoice(SupplierInvoice $invoice, SupplierInvoiceService $service): RedirectResponse
+    {
+        try {
+            $reversal = $service->reverse($invoice);
+        } catch (DomainException $e) {
+            return back()->withErrors($e->getMessage());
+        }
+
+        return back()->with('success', "Fatura {$invoice->number} iptal edildi. Ters kayıt: {$reversal->number}.");
     }
 
     public function reverse(MaterialDocument $document, GoodsReceiptService $service): RedirectResponse

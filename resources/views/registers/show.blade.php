@@ -47,6 +47,14 @@
             @endif
         </form>
 
+        <form method="GET" action="{{ route('registers.refund.form', $session) }}" class="card">
+            <h2>Fişle iade</h2>
+            <div class="inline">
+                <input name="number" maxlength="20" placeholder="Fiş numarası" aria-label="Fiş numarası" required>
+                <button type="submit" class="btn btn-light">Fişi bul</button>
+            </div>
+        </form>
+
         <form method="POST" action="{{ route('registers.close', $session) }}" class="card" onsubmit="return confirm('Kasa kapansın mı? Kapandıktan sonra satış yapılamaz.')">
             @csrf
             <h2>Kasayı kapat</h2>
@@ -78,19 +86,24 @@
         <h2>Fişler</h2>
         <table>
             <thead>
-                <tr><th>Fiş</th><th>Saat</th><th>Ürünler</th><th>Ödeme</th><th class="num">Tutar</th></tr>
+                <tr><th>Fiş</th><th>Saat</th><th>Ürünler</th><th>Ödeme</th><th class="num">Tutar</th><th></th></tr>
             </thead>
             <tbody>
                 @forelse ($session->sales as $sale)
                     <tr>
-                        <td>{{ $sale->number }}</td>
+                        <td>{{ $sale->number }}@if ($sale->isReturn())<br><span class="muted">İade</span>@endif</td>
                         <td>{{ $sale->created_at->format('H:i') }}</td>
                         <td>@foreach ($sale->items as $item)<div>{{ $item->quantity }} × {{ $item->variant->sku }}</div>@endforeach</td>
                         <td>{{ $sale->payment_method === 'cash' ? 'Nakit' : 'Kart' }}</td>
                         <td class="num">{{ number_format((float) $sale->gross_amount, 2, ',', '.') }} ₺</td>
+                        <td class="num">
+                            @if ($session->status === 'open' && ! $sale->isReturn() && auth()->user()->can('operate-register'))
+                                <a href="{{ route('registers.refund.form', ['session' => $session, 'number' => $sale->number]) }}">İade al</a>
+                            @endif
+                        </td>
                     </tr>
                 @empty
-                    <tr><td colspan="5" class="muted">Henüz satış yok.</td></tr>
+                    <tr><td colspan="6" class="muted">Henüz satış yok.</td></tr>
                 @endforelse
             </tbody>
         </table>

@@ -52,7 +52,7 @@
         <h2>Son hareketler</h2>
         <table>
             <thead>
-                <tr><th>Belge</th><th>Tür</th><th>Cari</th><th>Fatura</th><th>Tarih</th><th class="num">Tutar</th><th>Muhasebe belgesi</th></tr>
+                <tr><th>Belge</th><th>Tür</th><th>Cari</th><th>Fatura</th><th>Tarih</th><th class="num">Tutar</th><th>Muhasebe belgesi</th><th></th></tr>
             </thead>
             <tbody>
                 @forelse ($payments as $payment)
@@ -64,9 +64,21 @@
                         <td>{{ $payment->posting_date->format('d.m.Y') }}</td>
                         <td class="num">{{ number_format((float) $payment->amount, 2, ',', '.') }} ₺</td>
                         <td>{{ $payment->journalEntry?->number ?? 'Yok' }}</td>
+                        <td class="num">
+                            @if ($payment->isReversal())
+                                <span class="muted">İptal belgesi</span>
+                            @elseif ($payment->isReversed())
+                                <span class="muted">İptal edildi</span>
+                            @elseif (auth()->user()->can('record-payment'))
+                                <form method="POST" action="{{ route('payments.reverse', $payment) }}" onsubmit="return confirm('Bu belge iptal edilsin mi?')">
+                                    @csrf
+                                    <button type="submit" class="btn btn-danger">İptal et</button>
+                                </form>
+                            @endif
+                        </td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="muted">Henüz ödeme veya tahsilat yok.</td></tr>
+                    <tr><td colspan="8" class="muted">Henüz ödeme veya tahsilat yok.</td></tr>
                 @endforelse
             </tbody>
         </table>

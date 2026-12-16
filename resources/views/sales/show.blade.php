@@ -101,7 +101,7 @@
         <h2>Müşteri faturaları</h2>
         <table>
             <thead>
-                <tr><th>Fatura</th><th>Tarih</th><th class="num">Net</th><th class="num">KDV</th><th class="num">Toplam</th><th>Muhasebe belgesi</th></tr>
+                <tr><th>Fatura</th><th>Tarih</th><th class="num">Net</th><th class="num">KDV</th><th class="num">Toplam</th><th>Muhasebe belgesi</th><th></th></tr>
             </thead>
             <tbody>
                 @forelse ($invoices as $invoice)
@@ -112,9 +112,21 @@
                         <td class="num">{{ number_format((float) $invoice->vat_amount, 2, ',', '.') }} ₺</td>
                         <td class="num">{{ number_format((float) $invoice->gross_amount, 2, ',', '.') }} ₺</td>
                         <td>{{ $invoice->journalEntry?->number ?? 'Yok' }}</td>
+                        <td class="num">
+                            @if ($invoice->isReversal())
+                                <span class="muted">İptal belgesi</span>
+                            @elseif ($invoice->isReversed())
+                                <span class="muted">İptal edildi</span>
+                            @elseif (auth()->user()->can('issue-customer-invoice'))
+                                <form method="POST" action="{{ route('customer-invoices.reverse', $invoice) }}" onsubmit="return confirm('Bu fatura iptal edilsin mi?')">
+                                    @csrf
+                                    <button type="submit" class="btn btn-danger">İptal et</button>
+                                </form>
+                            @endif
+                        </td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="muted">Henüz fatura yok.</td></tr>
+                    <tr><td colspan="7" class="muted">Henüz fatura yok.</td></tr>
                 @endforelse
             </tbody>
         </table>

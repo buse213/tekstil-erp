@@ -13,7 +13,7 @@ class PosSale extends Model
     use Auditable;
 
     protected $fillable = [
-        'number', 'cash_session_id', 'payment_method', 'posting_date',
+        'number', 'cash_session_id', 'original_sale_id', 'payment_method', 'posting_date',
         'net_amount', 'vat_amount', 'gross_amount',
     ];
 
@@ -42,6 +42,30 @@ class PosSale extends Model
 
     public function auditName(): string
     {
-        return 'Mağaza fişi';
+        return $this->isReturn() ? 'Mağaza iadesi' : 'Mağaza fişi';
+    }
+
+    public function isReturn(): bool
+    {
+        return $this->original_sale_id !== null;
+    }
+
+    // Bu fişten yapılan iadeler.
+    public function returns(): HasMany
+    {
+        return $this->hasMany(self::class, 'original_sale_id');
+    }
+
+    /** @return array<int, int>  [ürün id => daha iade edilebilecek miktar] */
+    public function returnableQuantities(): array
+    {
+        $returned = PosSaleItem::whereIn('pos_sale_id', $this->returns()->select('id'))
+            ->get()
+            ->groupBy('material_variant_id')
+            ->map(fn ($items) => $items->sum('quantity')); // iadeler eksi yazılır
+
+        return $this->items->groupBy('material_variant_id')
+            ->map(fn ($items, $variantId) => $items->sum('quantity') + ($returned[$variantId] ?? 0))
+            ->all();
     }
 }

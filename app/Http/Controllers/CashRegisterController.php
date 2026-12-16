@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\CashSession;
 use App\Models\MaterialVariant;
+use App\Models\PosSale;
 use App\Models\Warehouse;
 use App\Services\CashRegisterService;
 use DomainException;
@@ -74,6 +75,39 @@ class CashRegisterController extends Controller
         }
 
         return back()->with('success', "Fiş {$sale->number}: {$sale->gross_amount} ₺.");
+    }
+
+    /** Fiş numarasıyla iade ekranı. Fiş başka günden veya başka mağazadan olabilir. */
+    public function refundForm(Request $request, CashSession $session): View|RedirectResponse
+    {
+        $data = $request->validate(['number' => ['required', 'string', 'max:20']], [], ['number' => 'fiş numarası']);
+        $sale = PosSale::with('items.variant.material')->where('number', $data['number'])->whereNull('original_sale_id')->first();
+
+        if ($session->status !== 'open' || $sale === null) {
+            return redirect()->route('registers.show', $session)->withErrors($sale ? 'Bu kasa kapanmış.' : 'Bu numarada satış fişi yok.');
+        }
+
+        return view('refund', ['session' => $session, 'sale' => $sale, 'returnable' => $sale->returnableQuantities()]);
+    }
+
+    public function refund(Request $request, CashSession $session, PosSale $sale, CashRegisterService $service): RedirectResponse
+    {
+        $data = $request->validate([
+            'quantities' => ['required', 'array'],
+            'quantities.*' => ['nullable', 'integer', 'min:0'],
+        ], [], ['quantities.*' => 'miktar']);
+
+        try {
+            $return = $service->refund($session, $sale, array_map('intval', array_filter($data['quantities'])));
+        } catch (DomainException $e) {
+            return back()->withInput()->withErrors($e->getMessage());
+        }
+
+        $amount = number_format(-(float) $return->gross_amount, 2, ',', '.');
+        $method = $return->payment_method === 'cash' ? 'nakit' : 'karta';
+
+        return redirect()->route('registers.show', $session)
+            ->with('success', "İade {$return->number}: müşteriye $amount ₺ $method geri ver.");
     }
 
     public function close(Request $request, CashSession $session, CashRegisterService $service): RedirectResponse

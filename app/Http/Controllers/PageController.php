@@ -18,7 +18,7 @@ class PageController extends Controller
     {
         $balance = fn (string $code) => Account::where('code', $code)->first()?->balance() ?? 0;
 
-        $sales = -$balance('600');
+        $sales = -$balance('600') - $balance('610'); // iadeler satıştan düşülür
         $cost = $balance('621');
 
         return view('dashboard', [

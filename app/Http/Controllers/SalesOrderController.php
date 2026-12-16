@@ -76,7 +76,7 @@ class SalesOrderController extends Controller
             'documents' => $documents,
             'warehouses' => Warehouse::physical()->get(),
             'reversedIds' => $documents->pluck('reversed_document_id')->filter()->all(),
-            'invoices' => CustomerInvoice::with('journalEntry')->where('sales_order_id', $order->id)->orderBy('id')->get(),
+            'invoices' => CustomerInvoice::with('journalEntry', 'reversal')->where('sales_order_id', $order->id)->orderBy('id')->get(),
             'toInvoice' => $order->items->sum(fn ($item) => $item->deliveredQuantity() - $item->invoicedQuantity()),
         ]);
     }
@@ -109,6 +109,17 @@ class SalesOrderController extends Controller
         }
 
         return back()->with('success', "Fatura {$invoice->number} kesildi. Müşteriden alacak: {$invoice->gross_amount} ₺.");
+    }
+
+    public function reverseInvoice(CustomerInvoice $invoice, CustomerInvoiceService $service): RedirectResponse
+    {
+        try {
+            $reversal = $service->reverse($invoice);
+        } catch (DomainException $e) {
+            return back()->withErrors($e->getMessage());
+        }
+
+        return back()->with('success', "Fatura {$invoice->number} iptal edildi. Ters kayıt: {$reversal->number}.");
     }
 
     public function reverse(MaterialDocument $document, DeliveryService $service): RedirectResponse

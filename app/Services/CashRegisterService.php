@@ -6,12 +6,13 @@ use App\Models\CashSession;
 use App\Models\MaterialDocument;
 use App\Models\MaterialVariant;
 use App\Models\PosSale;
+use App\Models\PosSaleItem;
 use App\Models\User;
 use App\Models\Warehouse;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 
-/** Mağaza kasası: aç -> sat -> say ve kapat. */
+/** Mağaza kasası: aç -> sat / iade al -> say ve kapat. */
 class CashRegisterService
 {
     // Nakit çekmeceye (100), kart bankadan gelecek alacağa (108) yazılır.
@@ -159,6 +160,125 @@ class CashRegisterService
 
             return $sale;
         });
+    }
+
+    /**
+     * İade: fişi silmez, eksi tutarlı yeni fiş açar. Mal stoğa (252), para müşteriye döner.
+     *
+     * @param  array  $quantities  [ürün id => iade miktarı]
+     */
+    public function refund(CashSession $session, PosSale $sale, array $quantities): PosSale
+    {
+        if ($quantities === []) {
+            throw new DomainException('İade en az bir kalem içermeli.');
+        }
+
+        return DB::transaction(function () use ($session, $sale, $quantities) {
+            $session = $this->lockOpen($session);
+            $sale = PosSale::lockForUpdate()->findOrFail($sale->id); // aynı fiş iki kasadan birden iade edilemesin
+
+            if ($sale->isReturn()) {
+                throw new DomainException('İade fişinden iade yapılamaz.');
+            }
+
+            $returnable = $sale->returnableQuantities();
+            $soldItems = $sale->items->keyBy('material_variant_id');
+            $movements = MaterialDocument::where('pos_sale_id', $sale->id)->firstOrFail()->items->keyBy('material_variant_id');
+
+            $items = [];
+            $returnMovements = [];
+            $net = $gross = $cost = 0;
+
+            foreach ($quantities as $variantId => $quantity) {
+                $available = $returnable[$variantId] ?? 0;
+
+                if ($quantity <= 0 || $quantity > $available) {
+                    throw new DomainException("Geçersiz iade miktarı: $quantity. İade edilebilir: $available.");
+                }
+
+                $item = $soldItems[$variantId];
+                $alreadyReturned = $item->quantity - $available;
+
+                // Önceki iadelerle farkı alınır: parça parça iadede kuruş farkı birikmez.
+                [$netBefore, $grossBefore] = $this->amounts($item, $alreadyReturned);
+                [$netAfter, $grossAfter] = $this->amounts($item, $alreadyReturned + $quantity);
+                $net += $netAfter - $netBefore;
+                $gross += $grossAfter - $grossBefore;
+
+                // Mal, çıktığı maliyetle geri girer.
+                $unitCost = (float) $movements[$variantId]->unit_cost;
+                $cost += $quantity * $unitCost;
+
+                $items[] = [
+                    'material_variant_id' => $variantId,
+                    'quantity' => -$quantity,
+                    'unit_price' => $item->unit_price,
+                    'vat_rate' => $item->vat_rate,
+                ];
+                $returnMovements[] = [
+                    'material_variant_id' => $variantId,
+                    'warehouse_id' => $session->warehouse_id,
+                    'quantity' => $quantity,
+                    'unit_cost' => $unitCost,
+                ];
+            }
+
+            $net = round($net, 2);
+            $gross = round($gross, 2);
+            $vat = round($gross - $net, 2);
+
+            if ($sale->payment_method === 'cash' && $gross > $session->calculateExpectedCash()) {
+                throw new DomainException('Çekmecede iade için yeterli nakit yok.');
+            }
+
+            // Para, ödendiği yoldan geri verilir: nakit nakde, kart karta.
+            $return = PosSale::create([
+                'number' => $this->numbers->next('PS'),
+                'cash_session_id' => $session->id,
+                'original_sale_id' => $sale->id,
+                'payment_method' => $sale->payment_method,
+                'posting_date' => today(),
+                'net_amount' => -$net,
+                'vat_amount' => -$vat,
+                'gross_amount' => -$gross,
+            ]);
+            $return->items()->createMany($items);
+
+            $document = MaterialDocument::create([
+                'number' => $this->numbers->next('MD'),
+                'movement_type' => '252',
+                'posting_date' => today(),
+                'pos_sale_id' => $return->id,
+            ]);
+            $document->items()->createMany($returnMovements);
+
+            $lines = [['account' => '610', 'debit' => $net]];
+
+            if ($vat > 0) {
+                $lines[] = ['account' => '191', 'debit' => $vat];
+            }
+
+            $lines[] = ['account' => self::PAYMENT_ACCOUNTS[$sale->payment_method], 'credit' => $gross];
+
+            $this->accounting->post("Mağaza iadesi {$return->number}", $return, $lines);
+
+            if ($cost > 0) {
+                $this->accounting->post("Mağaza iadesi {$return->number} maliyeti", $document, [
+                    ['account' => '153', 'debit' => $cost],
+                    ['account' => '621', 'credit' => $cost],
+                ]);
+            }
+
+            return $return;
+        });
+    }
+
+    /** @return array{0: float, 1: float}  KDV hariç ve KDV dahil tutar */
+    private function amounts(PosSaleItem $item, int $quantity): array
+    {
+        $gross = round($quantity * (float) $item->unit_price, 2);
+
+        return [round($gross / (1 + (float) $item->vat_rate / 100), 2), $gross];
     }
 
     /** Kapanış: farkı yazar, çekmecedeki paranın tamamını bankaya yatırır. */

@@ -146,7 +146,7 @@ class ReplenishmentService
 
         $movements = MaterialDocumentItem::query()
             ->join('material_documents', 'material_documents.id', '=', 'material_document_items.material_document_id')
-            ->whereIn('material_documents.movement_type', ['251', '601', '602'])
+            ->whereIn('material_documents.movement_type', ['251', '252', '601', '602'])
             ->whereIn('material_document_items.warehouse_id', $stores->pluck('id'))
             ->whereDate('material_documents.posting_date', '>', today()->subDays($weekCount * 7))
             ->get([

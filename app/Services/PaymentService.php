@@ -28,6 +28,29 @@ class PaymentService
         return $this->post($invoice, $amount, 'Müşteriden tahsilat', debit: '102', credit: '120');
     }
 
+    /** Ödeme veya tahsilat iptali: eksi tutarlı belge açar, faturanın borcu yeniden açılır. */
+    public function reverse(Payment $payment): Payment
+    {
+        return DB::transaction(function () use ($payment) {
+            $payment = Payment::lockForUpdate()->findOrFail($payment->id);
+            $payment->assertReversible();
+
+            $reversal = Payment::create([
+                'number' => $this->numbers->next('PY'),
+                'invoice_type' => $payment->invoice_type,
+                'invoice_id' => $payment->invoice_id,
+                'partner_id' => $payment->partner_id,
+                'posting_date' => today(),
+                'amount' => -(float) $payment->amount,
+                'reversed_id' => $payment->id,
+            ]);
+
+            $this->accounting->reverse($payment->journalEntry, $reversal);
+
+            return $reversal;
+        });
+    }
+
     private function post(
         SupplierInvoice|CustomerInvoice $invoice,
         float $amount,

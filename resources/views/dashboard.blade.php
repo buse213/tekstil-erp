@@ -11,7 +11,7 @@
         @endcan
         <div class="card"><span>Bekleyen satınalma</span><strong>{{ $openOrders }}</strong></div>
         @can('view-accounting')
-        <div class="card"><span>Net satış (600)</span><strong>{{ number_format($sales, 2, ',', '.') }} ₺</strong></div>
+        <div class="card"><span>Net satış (600 − 610)</span><strong>{{ number_format($sales, 2, ',', '.') }} ₺</strong></div>
         <div class="card"><span>Satılan malın maliyeti (621)</span><strong>{{ number_format($cost, 2, ',', '.') }} ₺</strong></div>
         <div class="card"><span>Brüt kâr</span><strong>{{ number_format($profit, 2, ',', '.') }} ₺</strong></div>
         @endcan

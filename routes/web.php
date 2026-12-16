@@ -31,6 +31,7 @@ Route::middleware('auth')->group(function () {
     Route::controller(PaymentController::class)->middleware('can:record-payment')->group(function () {
         Route::get('/odemeler', 'index')->name('payments');
         Route::post('/odemeler/satici/{invoice}', 'paySupplier')->name('payments.pay');
+        Route::post('/odemeler/{payment}/iptal', 'reverse')->name('payments.reverse');
         Route::post('/odemeler/musteri/{invoice}', 'collectFromCustomer')->name('payments.collect');
     });
 
@@ -62,6 +63,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/kasalar', 'store')->middleware('can:operate-register')->name('registers.store');
         Route::get('/kasalar/{session}', 'show')->name('registers.show');
         Route::post('/kasalar/{session}/satis', 'sell')->middleware('can:operate-register')->name('registers.sell');
+        Route::get('/kasalar/{session}/iade', 'refundForm')->middleware('can:operate-register')->name('registers.refund.form');
+        Route::post('/kasalar/{session}/iade/{sale}', 'refund')->middleware('can:operate-register')->name('registers.refund');
         Route::post('/kasalar/{session}/kapat', 'close')->middleware('can:operate-register')->name('registers.close');
     });
 
@@ -72,6 +75,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/siparisler/{order}', 'show')->name('orders.show');
         Route::post('/siparisler/{order}/mal-girisi', 'receive')->middleware('can:receive-goods')->name('orders.receive');
         Route::post('/siparisler/{order}/fatura', 'invoice')->middleware('can:enter-supplier-invoice')->name('orders.invoice');
+        Route::post('/satici-faturalari/{invoice}/iptal', 'reverseInvoice')->middleware('can:enter-supplier-invoice')->name('supplier-invoices.reverse');
         Route::post('/malzeme-belgeleri/{document}/iptal', 'reverse')->middleware('can:receive-goods')->name('documents.reverse');
     });
 
@@ -82,6 +86,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/satislar/{order}', 'show')->name('sales.show');
         Route::post('/satislar/{order}/sevkiyat', 'deliver')->middleware('can:deliver-goods')->name('sales.deliver');
         Route::post('/satislar/{order}/fatura', 'invoice')->middleware('can:issue-customer-invoice')->name('sales.invoice');
+        Route::post('/musteri-faturalari/{invoice}/iptal', 'reverseInvoice')->middleware('can:issue-customer-invoice')->name('customer-invoices.reverse');
         Route::post('/sevkiyatlar/{document}/iptal', 'reverse')->middleware('can:deliver-goods')->name('deliveries.reverse');
     });
 });

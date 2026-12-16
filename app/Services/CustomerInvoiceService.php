@@ -79,4 +79,38 @@ class CustomerInvoiceService
             return $invoice;
         });
     }
+
+    /** Fatura iptali (SAP: VF11): alacak ve gelir silinir, sevkiyat yeniden faturalanabilir. */
+    public function reverse(CustomerInvoice $invoice): CustomerInvoice
+    {
+        return DB::transaction(function () use ($invoice) {
+            SalesOrder::lockForUpdate()->findOrFail($invoice->sales_order_id);
+            $invoice = CustomerInvoice::lockForUpdate()->findOrFail($invoice->id);
+
+            $invoice->assertReversible();
+            $invoice->assertUnpaid();
+
+            $reversal = CustomerInvoice::create([
+                'number' => $this->numbers->next('CI'),
+                'partner_id' => $invoice->partner_id,
+                'sales_order_id' => $invoice->sales_order_id,
+                'posting_date' => today(),
+                'net_amount' => -(float) $invoice->net_amount,
+                'vat_amount' => -(float) $invoice->vat_amount,
+                'gross_amount' => -(float) $invoice->gross_amount,
+                'reversed_id' => $invoice->id,
+            ]);
+
+            $reversal->items()->createMany($invoice->items()->get()->map(fn ($item) => [
+                'sales_order_item_id' => $item->sales_order_item_id,
+                'quantity' => -$item->quantity,
+                'unit_price' => $item->unit_price,
+                'vat_rate' => $item->vat_rate,
+            ])->all());
+
+            $this->accounting->reverse($invoice->journalEntry, $reversal);
+
+            return $reversal;
+        });
+    }
 }

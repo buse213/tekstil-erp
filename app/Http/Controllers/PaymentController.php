@@ -23,7 +23,7 @@ class PaymentController extends Controller
             'bank' => Account::where('code', '102')->first()?->balance() ?? 0,
             'supplierInvoices' => SupplierInvoice::with('partner')->orderBy('id')->get()->filter($isOpen),
             'customerInvoices' => CustomerInvoice::with('partner')->orderBy('id')->get()->filter($isOpen),
-            'payments' => Payment::with('partner', 'invoice', 'journalEntry')->latest('id')->take(20)->get(),
+            'payments' => Payment::with('partner', 'invoice', 'journalEntry', 'reversal')->latest('id')->take(20)->get(),
         ]);
     }
 
@@ -35,6 +35,17 @@ class PaymentController extends Controller
     public function collectFromCustomer(Request $request, CustomerInvoice $invoice, PaymentService $service): RedirectResponse
     {
         return $this->record($request, fn (float $amount) => $service->collectFromCustomer($invoice, $amount));
+    }
+
+    public function reverse(Payment $payment, PaymentService $service): RedirectResponse
+    {
+        try {
+            $reversal = $service->reverse($payment);
+        } catch (DomainException $e) {
+            return back()->withErrors($e->getMessage());
+        }
+
+        return back()->with('success', "{$payment->number} iptal edildi. Ters kayıt: {$reversal->number}.");
     }
 
     private function record(Request $request, Closure $action): RedirectResponse
