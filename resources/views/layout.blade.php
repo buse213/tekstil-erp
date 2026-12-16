@@ -49,6 +49,9 @@
         input, select { font: inherit; width: 100%; padding: 8px 10px; border: 1px solid #a9b7c1; border-radius: 6px; background: #fff; }
         input:focus, select:focus, .btn:focus-visible, a:focus-visible { outline: 2px solid #3b94c9; outline-offset: 1px; }
         td input { min-width: 90px; }
+        .inline { display: flex; gap: 8px; }
+        .inline input { width: 130px; }
+        .inline .btn { white-space: nowrap; }
         .field { max-width: 420px; margin-bottom: 20px; }
         .field label { display: block; margin-bottom: 4px; font-weight: 600; }
         .actions { display: flex; gap: 10px; margin-top: 16px; }
@@ -75,6 +78,9 @@
         <a href="{{ route('stock') }}" class="{{ request()->routeIs('stock') ? 'active' : '' }}">Stok</a>
         @can('view-accounting')
         <a href="{{ route('accounting') }}" class="{{ request()->routeIs('accounting') ? 'active' : '' }}">Muhasebe</a>
+        @endcan
+        @can('record-payment')
+        <a href="{{ route('payments') }}" class="{{ request()->routeIs('payments') ? 'active' : '' }}">Ödemeler</a>
         @endcan
         <form method="POST" action="{{ route('logout') }}" class="user">
             @csrf

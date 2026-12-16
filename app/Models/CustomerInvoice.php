@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasPayments;
 use DomainException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,6 +11,8 @@ use Illuminate\Database\Eloquent\Relations\MorphOne;
 
 class CustomerInvoice extends Model
 {
+    use HasPayments;
+
     protected $fillable = [
         'number', 'partner_id', 'sales_order_id',
         'posting_date', 'net_amount', 'vat_amount', 'gross_amount',

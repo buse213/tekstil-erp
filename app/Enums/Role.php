@@ -9,6 +9,7 @@ enum Role: string
     case Warehouse = 'warehouse';
     case Sales = 'sales';
     case Accounting = 'accounting';
+    case Treasury = 'treasury';
 
     public function label(): string
     {
@@ -18,11 +19,12 @@ enum Role: string
             self::Warehouse => 'Depocu',
             self::Sales => 'Satışçı',
             self::Accounting => 'Muhasebeci',
+            self::Treasury => 'Finansçı',
         };
     }
 
     /**
-     * Görevler ayrılığı: siparişi açan, malı alan ve faturayı giren farklı kişilerdir.
+     * Görevler ayrılığı: siparişi açan, malı alan, faturayı giren ve parayı ödeyen farklı kişilerdir.
      *
      * @return list<string>
      */
@@ -34,6 +36,7 @@ enum Role: string
             self::Warehouse => ['receive-goods', 'deliver-goods'],
             self::Sales => ['create-sales-order'],
             self::Accounting => ['enter-supplier-invoice', 'issue-customer-invoice', 'view-accounting'],
+            self::Treasury => ['record-payment'],
         };
     }
 
@@ -48,6 +51,7 @@ enum Role: string
             'deliver-goods',
             'issue-customer-invoice',
             'view-accounting',
+            'record-payment',
         ];
     }
 }
