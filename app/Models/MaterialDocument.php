@@ -11,7 +11,7 @@ class MaterialDocument extends Model
 {
     protected $fillable = [
         'number', 'movement_type', 'posting_date', 'purchase_order_id',
-        'sales_order_id', 'stock_transfer_id', 'reversed_document_id',
+        'sales_order_id', 'stock_transfer_id', 'stock_count_id', 'reversed_document_id',
     ];
 
     protected $casts = ['posting_date' => 'date'];

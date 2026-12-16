@@ -5,6 +5,7 @@ use App\Http\Controllers\PageController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PurchaseOrderController;
 use App\Http\Controllers\SalesOrderController;
+use App\Http\Controllers\StockCountController;
 use App\Http\Controllers\TransferController;
 use Illuminate\Support\Facades\Route;
 
@@ -35,6 +36,15 @@ Route::middleware('auth')->group(function () {
         Route::get('/transferler/{transfer}', 'show')->name('transfers.show');
         Route::post('/transferler/{transfer}/teslim', 'receive')->middleware('can:transfer-stock')->name('transfers.receive');
         Route::post('/transferler/{transfer}/iptal', 'cancel')->middleware('can:transfer-stock')->name('transfers.cancel');
+    });
+
+    Route::controller(StockCountController::class)->group(function () {
+        Route::get('/sayimlar', 'index')->name('counts.index');
+        Route::post('/sayimlar', 'store')->middleware('can:count-stock')->name('counts.store');
+        Route::get('/sayimlar/{count}', 'show')->name('counts.show');
+        Route::post('/sayimlar/{count}/miktarlar', 'enter')->middleware('can:count-stock')->name('counts.enter');
+        Route::post('/sayimlar/{count}/isle', 'post')->middleware('can:post-stock-count')->name('counts.post');
+        Route::post('/sayimlar/{count}/iptal', 'cancel')->middleware('can:post-stock-count')->name('counts.cancel');
     });
 
     Route::controller(PurchaseOrderController::class)->group(function () {

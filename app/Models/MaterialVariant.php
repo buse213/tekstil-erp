@@ -44,4 +44,10 @@ class MaterialVariant extends Model
 
         return $stock > 0 ? round($this->stockValue() / $stock, 2) : 0.0;
     }
+
+    // Sayımda çıkan malın maliyeti: stok sıfırsa ortalama olmaz, son hareketin maliyetini kullan.
+    public function valuationCost(): float
+    {
+        return $this->averageCost() ?: (float) $this->movements()->latest('id')->value('unit_cost');
+    }
 }
