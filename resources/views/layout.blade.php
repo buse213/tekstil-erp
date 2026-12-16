@@ -39,7 +39,7 @@
         .badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 13px; white-space: nowrap; background: #e4eaee; }
         .badge-partial, .badge-in_transit, .badge-303, .badge-counted { background: #fdeecb; color: #6f4a00; }
         .badge-completed, .badge-101, .badge-602, .badge-received, .badge-305, .badge-posted, .badge-701 { background: #d8f0e0; color: #13572d; }
-        .badge-102, .badge-601, .badge-cancelled, .badge-304, .badge-702 { background: #fbdedd; color: #8a1f1b; }
+        .badge-102, .badge-601, .badge-cancelled, .badge-304, .badge-702, .badge-251 { background: #fbdedd; color: #8a1f1b; }
         .btn { display: inline-block; border: 1px solid #0a5c8f; background: #0a5c8f; color: #fff; padding: 8px 16px; border-radius: 6px; font: inherit; cursor: pointer; }
         .btn:hover { background: #084a73; text-decoration: none; }
         .btn-light { background: #fff; color: #0a5c8f; }
@@ -75,6 +75,9 @@
         <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">Panel</a>
         <a href="{{ route('orders.index') }}" class="{{ request()->routeIs('orders.*') ? 'active' : '' }}">Satınalma</a>
         <a href="{{ route('sales.index') }}" class="{{ request()->routeIs('sales.*') ? 'active' : '' }}">Satış</a>
+        @can('view-registers')
+        <a href="{{ route('registers.index') }}" class="{{ request()->routeIs('registers.*') ? 'active' : '' }}">Kasa</a>
+        @endcan
         <a href="{{ route('stock') }}" class="{{ request()->routeIs('stock') ? 'active' : '' }}">Stok</a>
         <a href="{{ route('transfers.index') }}" class="{{ request()->routeIs('transfers.*') ? 'active' : '' }}">Transfer</a>
         <a href="{{ route('counts.index') }}" class="{{ request()->routeIs('counts.*') ? 'active' : '' }}">Sayım</a>

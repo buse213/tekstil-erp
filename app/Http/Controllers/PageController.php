@@ -30,7 +30,8 @@ class PageController extends Controller
             'sales' => $sales,
             'cost' => $cost,
             'profit' => $sales - $cost,
-            'documents' => MaterialDocument::withSum('items', 'quantity')
+            'documents' => MaterialDocument::with('posSale')
+                ->withSum('items', 'quantity')
                 ->withSum(['items as moved_quantity' => fn ($query) => $query->where('quantity', '>', 0)], 'quantity')
                 ->latest('id')
                 ->take(8)

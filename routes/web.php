@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\CashRegisterController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\PaymentController;
@@ -45,6 +46,14 @@ Route::middleware('auth')->group(function () {
         Route::post('/sayimlar/{count}/miktarlar', 'enter')->middleware('can:count-stock')->name('counts.enter');
         Route::post('/sayimlar/{count}/isle', 'post')->middleware('can:post-stock-count')->name('counts.post');
         Route::post('/sayimlar/{count}/iptal', 'cancel')->middleware('can:post-stock-count')->name('counts.cancel');
+    });
+
+    Route::controller(CashRegisterController::class)->middleware('can:view-registers')->group(function () {
+        Route::get('/kasalar', 'index')->name('registers.index');
+        Route::post('/kasalar', 'store')->middleware('can:operate-register')->name('registers.store');
+        Route::get('/kasalar/{session}', 'show')->name('registers.show');
+        Route::post('/kasalar/{session}/satis', 'sell')->middleware('can:operate-register')->name('registers.sell');
+        Route::post('/kasalar/{session}/kapat', 'close')->middleware('can:operate-register')->name('registers.close');
     });
 
     Route::controller(PurchaseOrderController::class)->group(function () {

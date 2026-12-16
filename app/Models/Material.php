@@ -19,4 +19,10 @@ class Material extends Model
     {
         return $this->hasMany(MaterialVariant::class);
     }
+
+    // Etiket fiyatı: KDV dahil. sale_price ise KDV hariçtir.
+    public function retailPrice(): float
+    {
+        return round((float) $this->sale_price * (1 + (float) $this->vat_rate / 100), 2);
+    }
 }

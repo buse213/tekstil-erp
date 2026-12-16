@@ -28,6 +28,7 @@
                 @forelse ($documents as $document)
                     <tr>
                         <td><a href="{{ match (true) {
+                            $document->posSale !== null => auth()->user()->can('view-registers') ? route('registers.show', $document->posSale->cash_session_id) : route('stock'),
                             $document->stock_count_id !== null => route('counts.show', $document->stock_count_id),
                             $document->stock_transfer_id !== null => route('transfers.show', $document->stock_transfer_id),
                             $document->sales_order_id !== null => route('sales.show', $document->sales_order_id),

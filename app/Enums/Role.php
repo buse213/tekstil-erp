@@ -10,6 +10,7 @@ enum Role: string
     case Sales = 'sales';
     case Accounting = 'accounting';
     case Treasury = 'treasury';
+    case Cashier = 'cashier';
 
     public function label(): string
     {
@@ -20,6 +21,7 @@ enum Role: string
             self::Sales => 'Satışçı',
             self::Accounting => 'Muhasebeci',
             self::Treasury => 'Finansçı',
+            self::Cashier => 'Kasiyer',
         };
     }
 
@@ -35,8 +37,9 @@ enum Role: string
             self::Purchasing => ['create-purchase-order'],
             self::Warehouse => ['receive-goods', 'deliver-goods', 'transfer-stock', 'count-stock'],
             self::Sales => ['create-sales-order'],
-            self::Accounting => ['enter-supplier-invoice', 'issue-customer-invoice', 'view-accounting', 'post-stock-count'],
+            self::Accounting => ['enter-supplier-invoice', 'issue-customer-invoice', 'view-accounting', 'post-stock-count', 'view-registers'],
             self::Treasury => ['record-payment'],
+            self::Cashier => ['operate-register', 'view-registers'],
         };
     }
 
@@ -55,6 +58,8 @@ enum Role: string
             'transfer-stock',
             'count-stock',
             'post-stock-count',
+            'operate-register',
+            'view-registers',
         ];
     }
 }
