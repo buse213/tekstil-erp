@@ -4,6 +4,8 @@ Merkez deposu ve mağazaları olan bir tekstil firmasının **satınalma, stok, 
 
 ![Panel](docs/panel.png)
 
+**İçindekiler:** [Temel kurallar](#temel-kurallar) · [Öne çıkanlar](#öne-çıkanlar) · [Roller](#roller) · [Muhasebe kayıtları](#otomatik-muhasebe-kayıtları) · [SAP karşılıkları](#sap-karşılıkları) · [Ekranlar](#ekranlar) · [Kurulum](#kurulum) · [Hemen dene](#hemen-dene) · [Kapsam dışı](#kapsam-dışı)
+
 ## Neyi çözüyor?
 
 Depocu mal girişi yaptığında stok artar ve muhasebe kaydı kendiliğinden oluşur. Kimse aynı bilgiyi ikinci kez girmez.
@@ -18,12 +20,14 @@ flowchart LR
     end
     subgraph MAG["Mağaza"]
         I[İkmal önerisi] --> T[Transfer] --> K[Kasa satışı] --> L[Kasa kapanışı]
+        K --> R[İade isteği] --> O[Müdür onayı]
     end
     B --> S[(Stok)]
     S --> F
     S --> T
     Y[Sayım] --> S
-    B & C & D & F & G & H & K & L & Y --> M[(Muhasebe)]
+    O --> S
+    B & C & D & F & G & H & K & L & O & Y --> M[(Muhasebe)]
 ```
 
 ## Temel kurallar
@@ -46,9 +50,27 @@ flowchart LR
 - **Mağaza iadesi ve dört göz kuralı:** Kasiyer iadeyi ister, başka bir yetkili onaylar. Fişten kısmi iade alınabilir, mal çıktığı maliyetle stoğa, para ödendiği yoldan müşteriye döner
 - **İkmal önerisi:** Son 4 haftanın ağırlıklı satış ortalamasından mağaza ihtiyacını hesaplar, merkezdeki mal yetmezse oranlı paylaştırır
 - **Kısmi** teslimat, sevkiyat, faturalama ve ödeme
-- **Görevler ayrılığı:** Siparişi açan, malı alan, faturayı giren ve parayı ödeyen farklı rollerdir
+- **Görevler ayrılığı:** 8 rol, her adımı başka biri devralır
 - **İşlem geçmişi:** Kimin, ne zaman, hangi belgeyi oluşturduğu ve giriş denemeleri kaydedilir, kayıtlar uygulama üzerinden değiştirilemez
+- **Giriş güvenliği:** Hesap ve adres bazlı deneme sınırı, oturum yenileme
 - **Eşzamanlılık:** Stok, fatura ve belge numaraları satır kilidiyle korunur
+
+## Roller
+
+Siparişi açan, malı alan, faturayı giren ve parayı ödeyen farklı kişilerdir. Böylece tek kişi sahte bir alışı baştan sona yürütemez.
+
+| Rol | Yapabildiği | Deneme kullanıcısı |
+|---|---|---|
+| Satınalmacı | Satınalma siparişi | `purchasing@mini-erp.test` |
+| Depocu | Mal girişi, sevkiyat, transfer, ikmal, sayım | `warehouse@mini-erp.test` |
+| Satışçı | Satış siparişi | `sales@mini-erp.test` |
+| Kasiyer | Mağaza satışı, iade isteği, kasa kapanışı | `cashier@mini-erp.test` |
+| Mağaza müdürü | İade onayı | `manager@mini-erp.test` |
+| Muhasebeci | Faturalar, mizan, sayım farkı onayı | `accounting@mini-erp.test` |
+| Finansçı | Ödeme, tahsilat | `treasury@mini-erp.test` |
+| Yönetici | Bütün yetkiler ve işlem geçmişi. Kendi iade isteğini yine de onaylayamaz | `admin@mini-erp.test` |
+
+Deneme kullanıcıları yalnızca yerel ortamda oluşur, hepsinin şifresi `password`. Yetki hem ekranda hem adreste kontrol edilir: düğmesi görünmeyen işlem, adresi elle yazılınca da reddedilir.
 
 ## Otomatik muhasebe kayıtları
 
@@ -68,7 +90,9 @@ flowchart LR
 | Mağaza iadesi (gelir) | 610 Satıştan İadeler, 191 İndirilecek KDV | 100 Kasa veya 108 Kredi Kartı |
 | Mağaza iadesi (maliyet) | 153 Ticari Mallar | 621 Satılan Ticari Mallar Maliyeti |
 | Fatura veya ödeme iptali | İlk kaydın alacağı | İlk kaydın borcu |
+| Kasa açılışı (bozuk para) | 100 Kasa | 102 Bankalar |
 | Kasa açığı | 197 Sayım ve Tesellüm Noksanları | 100 Kasa |
+| Kasa fazlası | 100 Kasa | 397 Sayım ve Tesellüm Fazlaları |
 | Kasadan bankaya | 102 Bankalar | 100 Kasa |
 
 ## SAP karşılıkları
@@ -80,14 +104,16 @@ Proje SAP ile bağlantılı değildir. Tablo, kavramların SAP'de nereye denk ge
 | `materials` | MARA | MM03 |
 | `purchase_orders`, `purchase_order_items` | EKKO, EKPO | ME21N |
 | `material_documents`, `material_document_items` | MKPF, MSEG | MIGO (101/102), VL02N (601/602) |
-| `supplier_invoices`, `supplier_invoice_items` | RBKP, RSEG | MIRO |
+| `supplier_invoices`, `supplier_invoice_items` | RBKP, RSEG | MIRO, iptali MR8M |
 | `sales_orders`, `sales_order_items` | VBAK, VBAP | VA01 |
-| `customer_invoices`, `customer_invoice_items` | VBRK, VBRP | VF01 |
+| `customer_invoices`, `customer_invoice_items` | VBRK, VBRP | VF01, iptali VF11 |
 | `journal_entries`, `journal_lines` | BKPF, BSEG | FB03 |
 | `payments` | BKPF, BSEG | F-53, F-28 |
 | `warehouses` | T001L | |
 | `stock_transfers` | MKPF, MSEG | MIGO (303/305) |
 | `stock_counts`, `stock_count_items` | IKPF, ISEG | MI01, MI04, MI07 (701/702) |
+| `audit_logs` | CDHDR, CDPOS (değişiklik belgeleri) | |
+| Roller ve yetkiler | AGR_DEFINE | PFCG |
 | `number_ranges` | NRIV | SNRO |
 
 S/4HANA'da malzeme belgeleri MATDOC, muhasebe kalemleri ACDOCA tablosunda tutulur.
@@ -106,7 +132,7 @@ S/4HANA'da malzeme belgeleri MATDOC, muhasebe kalemleri ACDOCA tablosunda tutulu
 
 ![Stok](docs/stok.png)
 
-**İade onayı (mağaza müdürü)**
+**İade onayı (mağaza müdürünün ekranı)**
 
 ![İade onayı](docs/iade.png)
 
@@ -150,22 +176,17 @@ php artisan db:seed --class=SalesHistorySeeder
 php artisan serve
 ```
 
-Uygulama `http://127.0.0.1:8000` adresinde açılır.
+Uygulama `http://127.0.0.1:8000` adresinde açılır. Giriş için [Roller](#roller) tablosundaki kullanıcılardan birini kullan.
 
-### Deneme kullanıcıları
+## Hemen dene
 
-Yalnızca yerel ortamda oluşturulur. Hepsinin şifresi `password`.
+Rollerin farkını en iyi gösteren senaryo. Bir kullanıcıyı normal pencerede, diğerini gizli pencerede aç:
 
-| E-posta | Rol | Yetki |
-|---|---|---|
-| `admin@mini-erp.test` | Yönetici | Hepsi |
-| `purchasing@mini-erp.test` | Satınalmacı | Satınalma siparişi |
-| `warehouse@mini-erp.test` | Depocu | Mal girişi, sevkiyat, transfer, ikmal, sayım |
-| `sales@mini-erp.test` | Satışçı | Satış siparişi |
-| `accounting@mini-erp.test` | Muhasebeci | Faturalar, mizan, sayım farkı onayı |
-| `treasury@mini-erp.test` | Finansçı | Ödeme, tahsilat |
-| `cashier@mini-erp.test` | Kasiyer | Mağaza satışı, iade isteği, kasa kapanışı |
-| `manager@mini-erp.test` | Mağaza müdürü | İade onayı |
+1. **Kasiyer** kasayı 500 ₺ ile açar, 1 tişörtü nakit satar
+2. Aynı fiş için **İade al** der ve sebebini yazar. Stok ve kasa henüz değişmez
+3. Kasayı kapatmayı dener, bekleyen iade olduğu için kapanmaz
+4. **Mağaza müdürü** isteği onaylar. Mal stoğa girer, para geri verilir
+5. **Yönetici** işlem geçmişinde iki kişinin adımlarını görür
 
 ## Testler
 

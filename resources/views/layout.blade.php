@@ -15,11 +15,14 @@
         .side a { display: block; color: #c3d2dc; padding: 10px 12px; border-radius: 6px; margin-bottom: 2px; }
         .side a:hover { background: #21414f; text-decoration: none; }
         .side a.active { background: #2b5266; color: #fff; }
-        .user { margin-top: 24px; padding: 16px 12px 0; border-top: 1px solid #2b5266; color: #c3d2dc; font-size: 14px; }
-        .user span { display: block; margin-bottom: 8px; }
-        .user button { font: inherit; color: #fff; background: none; border: 1px solid #5b7c8d; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
-        .user button:hover { background: #21414f; }
-        main { flex: 1; min-width: 0; padding: 28px 32px; }
+        .page { flex: 1; min-width: 0; }
+        .top { display: flex; justify-content: flex-end; align-items: center; gap: 12px; padding: 10px 32px; background: #fff; border-bottom: 1px solid #dde3e8; }
+        .avatar { width: 38px; height: 38px; flex-shrink: 0; border-radius: 50%; background: #0a5c8f; color: #fff; font-weight: 600; display: grid; place-items: center; }
+        .who { min-width: 0; margin-right: 8px; line-height: 1.35; }
+        .who strong, .who span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .who span { color: #5a6b78; font-size: 13px; }
+        .top .btn { white-space: nowrap; }
+        main { padding: 28px 32px; }
         main.narrow { max-width: 460px; margin: 8vh auto 0; }
         .head { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 20px; }
         h1 { font-size: 24px; margin: 0; }
@@ -67,6 +70,7 @@
             .side b { padding-bottom: 8px; }
             .side a { display: inline-block; }
             main { padding: 20px 16px; }
+            .top { padding: 10px 16px; }
         }
     </style>
 </head>
@@ -97,12 +101,21 @@
         @can('view-audit-log')
         <a href="{{ route('audit') }}" class="{{ request()->routeIs('audit') ? 'active' : '' }}">İşlem geçmişi</a>
         @endcan
-        <form method="POST" action="{{ route('logout') }}" class="user">
-            @csrf
-            <span>{{ auth()->user()->name }}</span>
-            <button type="submit">Çıkış yap</button>
-        </form>
     </nav>
+    @endauth
+    <div class="page">
+    @auth
+    <header class="top">
+        <span class="avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr(auth()->user()->role?->label() ?? auth()->user()->name, 0, 1)) }}</span>
+        <div class="who">
+            <strong>{{ auth()->user()->name }}</strong>
+            <span>{{ auth()->user()->role?->label() ?? 'Rol yok' }} · {{ auth()->user()->email }}</span>
+        </div>
+        <form method="POST" action="{{ route('logout') }}">
+            @csrf
+            <button type="submit" class="btn btn-light">Çıkış yap</button>
+        </form>
+    </header>
     @endauth
     <main @guest class="narrow" @endguest>
         <div class="head">
@@ -124,6 +137,7 @@
 
         @yield('content')
     </main>
+    </div>
 </div>
 </body>
 </html>
