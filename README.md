@@ -1,59 +1,160 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Mini ERP
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Bir tekstil firmasının **satınalma, stok, satış, muhasebe ve ödeme** süreçlerini uçtan uca yöneten küçük bir ERP. ERP mantığını, özellikle SAP'deki modüllerin birbirine nasıl bağlandığını öğrenmek için Laravel ile geliştirildi.
 
-## About Laravel
+![Panel](docs/panel.png)
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Neyi çözüyor?
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+Depocu mal girişi yaptığında stok artar ve muhasebe kaydı kendiliğinden oluşur. Kimse aynı bilgiyi ikinci kez girmez.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+```mermaid
+flowchart LR
+    subgraph P2P["Satınalma"]
+        A[Sipariş] --> B[Mal girişi] --> C[Satıcı faturası] --> D[Ödeme]
+    end
+    subgraph O2C["Satış"]
+        E[Sipariş] --> F[Sevkiyat] --> G[Müşteri faturası] --> H[Tahsilat]
+    end
+    B --> S[(Stok)]
+    S --> F
+    B & C & D & F & G & H --> M[(Muhasebe)]
+```
 
-## Learning Laravel
+## Temel kurallar
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+1. **Stok elle değiştirilmez.** Stok, giriş ve çıkış hareketlerinin toplamıdır.
+2. **Kesinleşen belge değiştirilmez ve silinmez.** Mal girişi ve sevkiyat ters kayıtla iptal edilir.
+3. **Belgeler zincirdir.** Gelmeyen mal faturalanamaz, sevk edilmeyen mal için fatura kesilemez.
+4. **Borç her zaman alacağa eşittir.** Dengesiz muhasebe kaydı reddedilir.
+5. **Ya hepsi ya hiçbiri.** Muhasebe kaydı oluşmazsa stok hareketi de geri alınır.
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Öne çıkanlar
 
-## Laravel Sponsors
+- **Üçlü eşleştirme:** Satıcı faturası, sipariş fiyatı ve gelen miktarla karşılaştırılır
+- **Mal girişi / fatura ara hesabı (GR/IR):** Malı gelmiş, faturası beklenen tutar izlenir
+- **Hareketli ortalama maliyet** ve brüt kâr hesabı
+- **Beden/renk varyantı** düzeyinde stok takibi
+- **Kısmi** teslimat, sevkiyat, faturalama ve ödeme
+- **Görevler ayrılığı:** Siparişi açan, malı alan, faturayı giren ve parayı ödeyen farklı rollerdir
+- **Eşzamanlılık:** Stok, fatura ve belge numaraları satır kilidiyle korunur
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+## Otomatik muhasebe kayıtları
 
-### Premium Partners
+| İşlem | Borç | Alacak |
+|---|---|---|
+| Mal girişi | 153 Ticari Mallar | 329.01 Ara hesap (GR/IR) |
+| Satıcı faturası | 329.01 Ara hesap, 191 İndirilecek KDV | 320 Satıcılar |
+| Satıcıya ödeme | 320 Satıcılar | 102 Bankalar |
+| Sevkiyat | 621 Satılan Ticari Mallar Maliyeti | 153 Ticari Mallar |
+| Müşteri faturası | 120 Alıcılar | 600 Yurt İçi Satışlar, 391 Hesaplanan KDV |
+| Tahsilat | 102 Bankalar | 120 Alıcılar |
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+## SAP karşılıkları
 
-## Contributing
+Proje SAP ile bağlantılı değildir. Tablo, kavramların SAP'de nereye denk geldiğini gösterir.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+| Bu projede | SAP ECC'deki tablo | SAP'deki işlem |
+|---|---|---|
+| `materials` | MARA | MM03 |
+| `purchase_orders`, `purchase_order_items` | EKKO, EKPO | ME21N |
+| `material_documents`, `material_document_items` | MKPF, MSEG | MIGO (101/102), VL02N (601/602) |
+| `supplier_invoices`, `supplier_invoice_items` | RBKP, RSEG | MIRO |
+| `sales_orders`, `sales_order_items` | VBAK, VBAP | VA01 |
+| `customer_invoices`, `customer_invoice_items` | VBRK, VBRP | VF01 |
+| `journal_entries`, `journal_lines` | BKPF, BSEG | FB03 |
+| `payments` | BKPF, BSEG | F-53, F-28 |
+| `number_ranges` | NRIV | SNRO |
 
-## Code of Conduct
+S/4HANA'da malzeme belgeleri MATDOC, muhasebe kalemleri ACDOCA tablosunda tutulur.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Ekranlar
 
-## Security Vulnerabilities
+| Satış siparişi | Ödemeler |
+|---|---|
+| ![Satış siparişi](docs/satis.png) | ![Ödemeler](docs/odemeler.png) |
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+**Muhasebe: mizan ve belgeler**
 
-## License
+![Muhasebe](docs/muhasebe.png)
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Kurulum
+
+Gerekenler: PHP 8.2+, Composer, MySQL veya MariaDB.
+
+```bash
+git clone https://github.com/buse213/mini-erp.git
+cd mini-erp
+composer install
+cp .env.example .env
+php artisan key:generate
+```
+
+`mini_erp` adında boş bir veritabanı oluştur ve `.env` dosyasını düzenle:
+
+```env
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=mini_erp
+DB_USERNAME=root
+DB_PASSWORD=
+```
+
+Tabloları ve örnek veriyi oluştur:
+
+```bash
+php artisan migrate --seed
+php artisan db:seed --class=PurchaseDemoSeeder
+php artisan serve
+```
+
+Uygulama `http://127.0.0.1:8000` adresinde açılır.
+
+### Deneme kullanıcıları
+
+Yalnızca yerel ortamda oluşturulur. Hepsinin şifresi `password`.
+
+| E-posta | Rol | Yetki |
+|---|---|---|
+| `admin@mini-erp.test` | Yönetici | Hepsi |
+| `purchasing@mini-erp.test` | Satınalmacı | Satınalma siparişi |
+| `warehouse@mini-erp.test` | Depocu | Mal girişi, sevkiyat |
+| `sales@mini-erp.test` | Satışçı | Satış siparişi |
+| `accounting@mini-erp.test` | Muhasebeci | Faturalar, mizan |
+| `treasury@mini-erp.test` | Finansçı | Ödeme, tahsilat |
+
+## Testler
+
+```bash
+php artisan test
+```
+
+40 test, iş kurallarını ve yetkileri doğrular. Testler bellekte çalışan SQLite kullanır, MySQL verisine dokunmaz.
+
+Mizanı terminalden görmek için: `php artisan erp:mizan`
+
+## Kod yapısı
+
+```text
+app/
+├── Enums/Role.php        Roller ve yetkiler
+├── Http/Controllers/     İsteği alır, servisi çağırır
+├── Models/               Tablolar ve hesaplanan değerler
+└── Services/             Bütün iş kuralları
+```
+
+İş kuralları controller'da değil servislerdedir. Aynı kural ekrandan, testten ve seeder'dan aynı şekilde çalışır.
+
+## Kapsam dışı
+
+- Fatura ve ödeme iptali
+- Satınalma fiyat farkı toleransı
+- Dönem kapanışı ve KDV mahsubu
+- Çoklu para birimi, çoklu depo
+- e-Fatura entegrasyonu
+- Kullanıcı ve malzeme yönetimi ekranları
+
+## Teknolojiler
+
+PHP, Laravel 12, MySQL, Blade, PHPUnit
