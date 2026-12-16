@@ -7,6 +7,7 @@ use App\Models\MaterialDocument;
 use App\Models\MaterialVariant;
 use App\Models\PosSale;
 use App\Models\PosSaleItem;
+use App\Models\RefundRequest;
 use App\Models\User;
 use App\Models\Warehouse;
 use DomainException;
@@ -290,6 +291,10 @@ class CashRegisterService
 
         return DB::transaction(function () use ($session, $user, $countedCash) {
             $session = $this->lockOpen($session);
+
+            if (RefundRequest::where('cash_session_id', $session->id)->where('status', 'pending')->exists()) {
+                throw new DomainException('Onay bekleyen iade var. Kasa kapanmadan önce onaylanmalı veya reddedilmeli.');
+            }
 
             $session->update([
                 'status' => 'closed',

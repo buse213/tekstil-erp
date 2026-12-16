@@ -43,7 +43,7 @@ flowchart LR
 - **Çoklu depo ve iki adımlı transfer:** Yoldaki mal ayrı izlenir, şirketin toplam stoğu değişmez
 - **Kör sayım:** Sayan kişi sayım ekranında sistem miktarını görmez, farkı başka biri onaylar
 - **Mağaza kasası:** Fiş, stok çıkışı, gelir ve maliyet tek işlemde yazılır, gün sonunda kasa farkı bulunur
-- **Mağaza iadesi:** Fişten kısmi iade alınır, mal çıktığı maliyetle stoğa, para ödendiği yoldan müşteriye döner
+- **Mağaza iadesi ve dört göz kuralı:** Kasiyer iadeyi ister, başka bir yetkili onaylar. Fişten kısmi iade alınabilir, mal çıktığı maliyetle stoğa, para ödendiği yoldan müşteriye döner
 - **İkmal önerisi:** Son 4 haftanın ağırlıklı satış ortalamasından mağaza ihtiyacını hesaplar, merkezdeki mal yetmezse oranlı paylaştırır
 - **Kısmi** teslimat, sevkiyat, faturalama ve ödeme
 - **Görevler ayrılığı:** Siparişi açan, malı alan, faturayı giren ve parayı ödeyen farklı rollerdir
@@ -106,6 +106,10 @@ S/4HANA'da malzeme belgeleri MATDOC, muhasebe kalemleri ACDOCA tablosunda tutulu
 
 ![Stok](docs/stok.png)
 
+**İade onayı (mağaza müdürü)**
+
+![İade onayı](docs/iade.png)
+
 **İşlem geçmişi**
 
 ![İşlem geçmişi](docs/gecmis.png)
@@ -160,7 +164,8 @@ Yalnızca yerel ortamda oluşturulur. Hepsinin şifresi `password`.
 | `sales@mini-erp.test` | Satışçı | Satış siparişi |
 | `accounting@mini-erp.test` | Muhasebeci | Faturalar, mizan, sayım farkı onayı |
 | `treasury@mini-erp.test` | Finansçı | Ödeme, tahsilat |
-| `cashier@mini-erp.test` | Kasiyer | Mağaza satışı, kasa kapanışı |
+| `cashier@mini-erp.test` | Kasiyer | Mağaza satışı, iade isteği, kasa kapanışı |
+| `manager@mini-erp.test` | Mağaza müdürü | İade onayı |
 
 ## Testler
 
@@ -168,7 +173,7 @@ Yalnızca yerel ortamda oluşturulur. Hepsinin şifresi `password`.
 php artisan test
 ```
 
-81 test, iş kurallarını ve yetkileri doğrular. Testler bellekte çalışan SQLite kullanır, MySQL verisine dokunmaz.
+87 test, iş kurallarını ve yetkileri doğrular. Testler bellekte çalışan SQLite kullanır, MySQL verisine dokunmaz.
 
 Mizanı terminalden görmek için: `php artisan erp:mizan`
 
@@ -187,7 +192,7 @@ app/
 ## Kapsam dışı
 
 - Toptan müşteri ve satıcı iadesi
-- İade ve iptallerde ikinci kişi onayı
+- Fatura ve ödeme iptalinde ikinci kişi onayı
 - Kredi kartı tahsilatının bankaya geçişi
 - Mevsimsellik ve stoksuz günlerin tahmine etkisi
 - Satınalma fiyat farkı toleransı

@@ -211,9 +211,7 @@ class ReversalTest extends TestCase
 
         $this->actingAs($this->user('cashier'));
         $this->get(route('registers.refund.form', ['session' => $session, 'number' => '999']))->assertRedirect()->assertSessionHasErrors();
-        $this->get(route('registers.refund.form', ['session' => $session, 'number' => $sale->number]))->assertOk()->assertSee('İadeyi kaydet');
-        $this->post(route('registers.refund', [$session, $sale]), ['quantities' => [$this->variant->id => 1]])->assertSessionHasNoErrors();
-        $this->get(route('registers.show', $session))->assertOk()->assertSee('-329,89');
+        $this->get(route('registers.refund.form', ['session' => $session, 'number' => $sale->number]))->assertOk()->assertSee('Onaya gönder');
         $this->post(route('supplier-invoices.reverse', $this->invoice))->assertForbidden();
 
         $this->actingAs($this->user('treasury'));

@@ -7,6 +7,7 @@ use App\Models\MaterialVariant;
 use App\Models\PosSale;
 use App\Models\Warehouse;
 use App\Services\CashRegisterService;
+use App\Services\RefundRequestService;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -90,24 +91,29 @@ class CashRegisterController extends Controller
         return view('refund', ['session' => $session, 'sale' => $sale, 'returnable' => $sale->returnableQuantities()]);
     }
 
-    public function refund(Request $request, CashSession $session, PosSale $sale, CashRegisterService $service): RedirectResponse
+    /** Kasiyer iadeyi yapmaz, ister. Onayı RefundRequestController alır. */
+    public function refund(Request $request, CashSession $session, PosSale $sale, RefundRequestService $service): RedirectResponse
     {
         $data = $request->validate([
             'quantities' => ['required', 'array'],
             'quantities.*' => ['nullable', 'integer', 'min:0'],
-        ], [], ['quantities.*' => 'miktar']);
+            'reason' => ['required', 'string', 'max:200'],
+        ], [], ['quantities.*' => 'miktar', 'reason' => 'iade sebebi']);
 
         try {
-            $return = $service->refund($session, $sale, array_map('intval', array_filter($data['quantities'])));
+            $refund = $service->request(
+                $session,
+                $sale,
+                array_map('intval', array_filter($data['quantities'])),
+                $data['reason'],
+                $request->user(),
+            );
         } catch (DomainException $e) {
             return back()->withInput()->withErrors($e->getMessage());
         }
 
-        $amount = number_format(-(float) $return->gross_amount, 2, ',', '.');
-        $method = $return->payment_method === 'cash' ? 'nakit' : 'karta';
-
-        return redirect()->route('registers.show', $session)
-            ->with('success', "İade {$return->number}: müşteriye $amount ₺ $method geri ver.");
+        return redirect()->route('refund-requests.index')
+            ->with('success', "İade isteği {$refund->number} gönderildi. Onaylanmadan müşteriye para verme.");
     }
 
     public function close(Request $request, CashSession $session, CashRegisterService $service): RedirectResponse

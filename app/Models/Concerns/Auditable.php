@@ -39,6 +39,8 @@ trait Auditable
             'counted' => 'miktarlar girildi',
             'posted' => 'farklar işlendi',
             'closed' => 'kapatıldı',
+            'approved' => 'onaylandı',
+            'rejected' => 'reddedildi',
             default => $this->status,
         };
     }

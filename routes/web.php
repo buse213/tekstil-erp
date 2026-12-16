@@ -6,6 +6,7 @@ use App\Http\Controllers\LoginController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PurchaseOrderController;
+use App\Http\Controllers\RefundRequestController;
 use App\Http\Controllers\ReplenishmentController;
 use App\Http\Controllers\SalesOrderController;
 use App\Http\Controllers\StockCountController;
@@ -56,6 +57,12 @@ Route::middleware('auth')->group(function () {
         Route::post('/sayimlar/{count}/miktarlar', 'enter')->middleware('can:count-stock')->name('counts.enter');
         Route::post('/sayimlar/{count}/isle', 'post')->middleware('can:post-stock-count')->name('counts.post');
         Route::post('/sayimlar/{count}/iptal', 'cancel')->middleware('can:post-stock-count')->name('counts.cancel');
+    });
+
+    Route::controller(RefundRequestController::class)->middleware('can:view-registers')->group(function () {
+        Route::get('/iade-istekleri', 'index')->name('refund-requests.index');
+        Route::post('/iade-istekleri/{refundRequest}/onayla', 'approve')->middleware('can:approve-refund')->name('refund-requests.approve');
+        Route::post('/iade-istekleri/{refundRequest}/reddet', 'reject')->middleware('can:approve-refund')->name('refund-requests.reject');
     });
 
     Route::controller(CashRegisterController::class)->middleware('can:view-registers')->group(function () {

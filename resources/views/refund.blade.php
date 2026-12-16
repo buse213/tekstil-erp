@@ -3,7 +3,7 @@
 @section('title', 'İade: fiş ' . $sale->number)
 
 @section('content')
-    <p class="muted">{{ $sale->posting_date->format('d.m.Y') }} · {{ $sale->payment_method === 'cash' ? 'Nakit' : 'Kart' }} · Mal {{ $session->warehouse->name }} stoğuna girer, para aynı yoldan geri verilir.</p>
+    <p class="muted">{{ $sale->posting_date->format('d.m.Y') }} · {{ $sale->payment_method === 'cash' ? 'Nakit' : 'Kart' }} · Mal {{ $session->warehouse->name }} stoğuna girer, para aynı yoldan geri verilir. Önce müdür onayı gerekir.</p>
 
     <form method="POST" action="{{ route('registers.refund', ['session' => $session, 'sale' => $sale]) }}" class="card">
         @csrf
@@ -29,9 +29,15 @@
                 @endforeach
             </tbody>
         </table>
+        @if (array_sum($returnable) > 0)
+            <div class="field" style="margin: 16px 0 0">
+                <label for="reason">İade sebebi</label>
+                <input id="reason" name="reason" value="{{ old('reason') }}" maxlength="200" required>
+            </div>
+        @endif
         <div class="actions">
             @if (array_sum($returnable) > 0)
-                <button type="submit" class="btn">İadeyi kaydet</button>
+                <button type="submit" class="btn">Onaya gönder</button>
             @endif
             <a class="btn btn-light" href="{{ route('registers.show', $session) }}">Kasaya dön</a>
         </div>
