@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Auditable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class CashSession extends Model
 {
+    use Auditable;
+
     protected $fillable = [
         'number', 'warehouse_id', 'status', 'opened_by', 'closed_by',
         'opening_float', 'expected_cash', 'counted_cash', 'closed_at',
@@ -55,5 +58,10 @@ class CashSession extends Model
     public function difference(): float
     {
         return round((float) $this->counted_cash - (float) $this->expected_cash, 2);
+    }
+
+    public function auditName(): string
+    {
+        return 'Kasa';
     }
 }

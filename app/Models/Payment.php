@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Auditable;
 use DomainException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,6 +11,8 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 class Payment extends Model
 {
+    use Auditable;
+
     protected $fillable = ['number', 'invoice_type', 'invoice_id', 'partner_id', 'posting_date', 'amount'];
 
     protected $casts = ['posting_date' => 'date', 'amount' => 'decimal:2'];
@@ -33,5 +36,10 @@ class Payment extends Model
     public function journalEntry(): MorphOne
     {
         return $this->morphOne(JournalEntry::class, 'source');
+    }
+
+    public function auditName(): string
+    {
+        return $this->invoice_type === SupplierInvoice::class ? 'Ödeme' : 'Tahsilat';
     }
 }

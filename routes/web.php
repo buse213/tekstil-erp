@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\CashRegisterController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\PageController;
@@ -13,8 +14,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
     Route::get('/giris', [LoginController::class, 'show'])->name('login');
-    // Dakikada en fazla 5 deneme (şifre tahmin saldırısına karşı).
-    Route::post('/giris', [LoginController::class, 'login'])->middleware('throttle:5,1')->name('login.store');
+    // Deneme sınırı AppServiceProvider içinde tanımlı (şifre tahmin saldırısına karşı).
+    Route::post('/giris', [LoginController::class, 'login'])->middleware('throttle:login')->name('login.store');
 });
 
 // Buradan sonrası için giriş yapmış olmak şart.
@@ -24,6 +25,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/', [PageController::class, 'dashboard'])->name('dashboard');
     Route::get('/stok', [PageController::class, 'stock'])->name('stock');
     Route::get('/muhasebe', [PageController::class, 'accounting'])->middleware('can:view-accounting')->name('accounting');
+
+    Route::get('/islem-gecmisi', [AuditLogController::class, 'index'])->middleware('can:view-audit-log')->name('audit');
 
     Route::controller(PaymentController::class)->middleware('can:record-payment')->group(function () {
         Route::get('/odemeler', 'index')->name('payments');

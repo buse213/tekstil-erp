@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Auditable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class SalesOrder extends Model
 {
+    use Auditable;
+
     protected $fillable = ['number', 'partner_id', 'order_date', 'status'];
 
     protected $casts = ['order_date' => 'date'];
@@ -33,5 +36,15 @@ class SalesOrder extends Model
             $delivered < $ordered => 'partial',
             default => 'completed',
         }]);
+    }
+
+    public function auditName(): string
+    {
+        return 'Satış siparişi';
+    }
+
+    protected function auditsStatus(): bool
+    {
+        return false;
     }
 }

@@ -46,6 +46,7 @@ flowchart LR
 - **İkmal önerisi:** Son 4 haftanın ağırlıklı satış ortalamasından mağaza ihtiyacını hesaplar, merkezdeki mal yetmezse oranlı paylaştırır
 - **Kısmi** teslimat, sevkiyat, faturalama ve ödeme
 - **Görevler ayrılığı:** Siparişi açan, malı alan, faturayı giren ve parayı ödeyen farklı rollerdir
+- **İşlem geçmişi:** Kimin, ne zaman, hangi belgeyi oluşturduğu ve giriş denemeleri kaydedilir, kayıtlar uygulama üzerinden değiştirilemez
 - **Eşzamanlılık:** Stok, fatura ve belge numaraları satır kilidiyle korunur
 
 ## Otomatik muhasebe kayıtları
@@ -100,6 +101,10 @@ S/4HANA'da malzeme belgeleri MATDOC, muhasebe kalemleri ACDOCA tablosunda tutulu
 **Depo bazında stok**
 
 ![Stok](docs/stok.png)
+
+**İşlem geçmişi**
+
+![İşlem geçmişi](docs/gecmis.png)
 
 **Muhasebe: mizan ve belgeler**
 
@@ -159,7 +164,7 @@ Yalnızca yerel ortamda oluşturulur. Hepsinin şifresi `password`.
 php artisan test
 ```
 
-67 test, iş kurallarını ve yetkileri doğrular. Testler bellekte çalışan SQLite kullanır, MySQL verisine dokunmaz.
+73 test, iş kurallarını ve yetkileri doğrular. Testler bellekte çalışan SQLite kullanır, MySQL verisine dokunmaz.
 
 Mizanı terminalden görmek için: `php artisan erp:mizan`
 

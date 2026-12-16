@@ -60,6 +60,7 @@ enum Role: string
             'post-stock-count',
             'operate-register',
             'view-registers',
+            'view-audit-log',
         ];
     }
 }

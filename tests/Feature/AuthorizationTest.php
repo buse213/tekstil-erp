@@ -61,6 +61,9 @@ class AuthorizationTest extends TestCase
         }
 
         $this->post('/giris', ['email' => 'admin@mini-erp.test', 'password' => 'password'])->assertTooManyRequests();
+
+        // Kilit o hesaba özel: başka kullanıcı girebilir.
+        $this->post('/giris', ['email' => 'sales@mini-erp.test', 'password' => 'password'])->assertRedirect('/');
     }
 
     public function test_depocu_mal_alir_ama_fatura_giremez(): void

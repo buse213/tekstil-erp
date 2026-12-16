@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Auditable;
 use DomainException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,6 +10,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class PosSale extends Model
 {
+    use Auditable;
+
     protected $fillable = [
         'number', 'cash_session_id', 'payment_method', 'posting_date',
         'net_amount', 'vat_amount', 'gross_amount',
@@ -35,5 +38,10 @@ class PosSale extends Model
     public function items(): HasMany
     {
         return $this->hasMany(PosSaleItem::class);
+    }
+
+    public function auditName(): string
+    {
+        return 'Mağaza fişi';
     }
 }
