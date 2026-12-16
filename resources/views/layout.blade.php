@@ -80,6 +80,9 @@
         @endcan
         <a href="{{ route('stock') }}" class="{{ request()->routeIs('stock') ? 'active' : '' }}">Stok</a>
         <a href="{{ route('transfers.index') }}" class="{{ request()->routeIs('transfers.*') ? 'active' : '' }}">Transfer</a>
+        @can('transfer-stock')
+        <a href="{{ route('replenishment') }}" class="{{ request()->routeIs('replenishment') ? 'active' : '' }}">İkmal</a>
+        @endcan
         <a href="{{ route('counts.index') }}" class="{{ request()->routeIs('counts.*') ? 'active' : '' }}">Sayım</a>
         @can('view-accounting')
         <a href="{{ route('accounting') }}" class="{{ request()->routeIs('accounting') ? 'active' : '' }}">Muhasebe</a>

@@ -5,6 +5,7 @@ use App\Http\Controllers\LoginController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PurchaseOrderController;
+use App\Http\Controllers\ReplenishmentController;
 use App\Http\Controllers\SalesOrderController;
 use App\Http\Controllers\StockCountController;
 use App\Http\Controllers\TransferController;
@@ -37,6 +38,11 @@ Route::middleware('auth')->group(function () {
         Route::get('/transferler/{transfer}', 'show')->name('transfers.show');
         Route::post('/transferler/{transfer}/teslim', 'receive')->middleware('can:transfer-stock')->name('transfers.receive');
         Route::post('/transferler/{transfer}/iptal', 'cancel')->middleware('can:transfer-stock')->name('transfers.cancel');
+    });
+
+    Route::controller(ReplenishmentController::class)->middleware('can:transfer-stock')->group(function () {
+        Route::get('/ikmal', 'index')->name('replenishment');
+        Route::post('/ikmal', 'store')->name('replenishment.store');
     });
 
     Route::controller(StockCountController::class)->group(function () {
