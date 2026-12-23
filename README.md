@@ -4,7 +4,7 @@ Merkez deposu ve mağazaları olan bir tekstil firmasının **satınalma, stok, 
 
 ![Panel](docs/panel.png)
 
-**İçindekiler:** [Temel kurallar](#temel-kurallar) · [Öne çıkanlar](#öne-çıkanlar) · [Roller](#roller) · [Muhasebe kayıtları](#otomatik-muhasebe-kayıtları) · [SAP karşılıkları](#sap-karşılıkları) · [Ekranlar](#ekranlar) · [Kurulum](#kurulum) · [Hemen dene](#hemen-dene) · [Kapsam dışı](#kapsam-dışı)
+**İçindekiler:** [Temel kurallar](#temel-kurallar) · [Öne çıkanlar](#öne-çıkanlar) · [Roller](#roller) · [Muhasebe kayıtları](#otomatik-muhasebe-kayıtları) · [SAP karşılıkları](#sap-karşılıkları) · [Ekranlar](#ekranlar) · [Kurulum](#kurulum) · [CRM bağlantısı](#crm-bağlantısı) · [Hemen dene](#hemen-dene) · [Kapsam dışı](#kapsam-dışı)
 
 ## Neyi çözüyor?
 
@@ -178,6 +178,17 @@ php artisan serve
 
 Uygulama `http://127.0.0.1:8000` adresinde açılır. Giriş için [Roller](#roller) tablosundaki kullanıcılardan birini kullan.
 
+## CRM bağlantısı
+
+[Tekstil CRM](https://github.com/buse213/tekstil-crm)'de onaylanan teklif, API üzerinden burada satış siparişine dönüşür.
+
+| İstek | Görevi |
+|---|---|
+| `GET /api/products` | Satılabilir ürünleri SKU ve KDV hariç fiyatla verir |
+| `POST /api/sales-orders` | Tekliften satış siparişi açar. Aynı teklif ikinci sipariş açmaz |
+
+`.env` dosyasındaki `CRM_API_TOKEN`, CRM'deki `ERP_TOKEN` ile aynı olmalıdır. Boşsa API kapalıdır. İki uygulama birlikte çalışırken ERP'yi `php artisan serve --port=8001` ile başlat.
+
 ## Hemen dene
 
 Rollerin farkını en iyi gösteren senaryo. Bir kullanıcıyı normal pencerede, diğerini gizli pencerede aç:
@@ -194,7 +205,7 @@ Rollerin farkını en iyi gösteren senaryo. Bir kullanıcıyı normal pencerede
 php artisan test
 ```
 
-87 test, iş kurallarını ve yetkileri doğrular. Testler bellekte çalışan SQLite kullanır, MySQL verisine dokunmaz.
+91 test, iş kurallarını ve yetkileri doğrular. Testler bellekte çalışan SQLite kullanır, MySQL verisine dokunmaz.
 
 Mizanı terminalden görmek için: `php artisan erp:mizan`
 
