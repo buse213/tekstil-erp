@@ -16,8 +16,9 @@ class SalesOrderService
 
     /**
      * @param  array  $lines  [['material_variant_id' => 1, 'quantity' => 50, 'unit_price' => 299.90], ...]
+     * @param  string|null  $externalRef  Sipariş CRM'den geldiyse teklif numarası
      */
-    public function create(Partner $customer, array $lines): SalesOrder
+    public function create(Partner $customer, array $lines, ?string $externalRef = null): SalesOrder
     {
         if (! $customer->is_customer) {
             throw new DomainException("{$customer->name} müşteri değil.");
@@ -33,12 +34,13 @@ class SalesOrderService
             }
         }
 
-        return DB::transaction(function () use ($customer, $lines) {
+        return DB::transaction(function () use ($customer, $lines, $externalRef) {
             $order = SalesOrder::create([
                 'number' => $this->numbers->next('SO'),
                 'partner_id' => $customer->id,
                 'order_date' => today(),
                 'status' => 'open',
+                'external_ref' => $externalRef,
             ]);
 
             foreach ($lines as $line) {

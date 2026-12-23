@@ -11,7 +11,7 @@ class SalesOrder extends Model
 {
     use Auditable;
 
-    protected $fillable = ['number', 'partner_id', 'order_date', 'status'];
+    protected $fillable = ['number', 'partner_id', 'order_date', 'status', 'external_ref'];
 
     protected $casts = ['order_date' => 'date'];
 

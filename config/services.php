@@ -35,4 +35,8 @@ return [
         ],
     ],
 
+    'crm' => [
+        'token' => env('CRM_API_TOKEN'),
+    ],
+
 ];
