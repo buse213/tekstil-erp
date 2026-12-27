@@ -81,6 +81,7 @@
         <b>Tekstil ERP</b>
         <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">Panel</a>
         <a href="{{ route('orders.index') }}" class="{{ request()->routeIs('orders.*') ? 'active' : '' }}">Satınalma</a>
+        <a href="{{ route('production.index') }}" class="{{ request()->routeIs('production.*') ? 'active' : '' }}">Üretim</a>
         <a href="{{ route('sales.index') }}" class="{{ request()->routeIs('sales.*') ? 'active' : '' }}">Satış</a>
         @can('view-registers')
         <a href="{{ route('registers.index') }}" class="{{ request()->routeIs('registers.*') ? 'active' : '' }}">Kasa</a>

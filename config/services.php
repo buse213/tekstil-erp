@@ -39,4 +39,8 @@ return [
         'token' => env('CRM_API_TOKEN'),
     ],
 
+    'mes' => [
+        'token' => env('MES_API_TOKEN'),
+    ],
+
 ];

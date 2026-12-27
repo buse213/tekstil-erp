@@ -1,10 +1,10 @@
 # Tekstil ERP
 
-Merkez deposu ve mağazaları olan bir tekstil firmasının **satınalma, stok, satış, mağaza, muhasebe ve ödeme** süreçlerini uçtan uca yöneten bir ERP uygulaması. ERP mantığını, özellikle SAP'deki modüllerin birbirine nasıl bağlandığını öğrenmek için Laravel ile geliştirildi.
+Merkez deposu ve mağazaları olan bir tekstil firmasının **satınalma, üretim emri, stok, satış, mağaza, muhasebe ve ödeme** süreçlerini uçtan uca yöneten bir ERP uygulaması. ERP mantığını, özellikle SAP'deki modüllerin birbirine nasıl bağlandığını öğrenmek için Laravel ile geliştirildi.
 
 ![Panel](docs/panel.png)
 
-**İçindekiler:** [Temel kurallar](#temel-kurallar) · [Öne çıkanlar](#öne-çıkanlar) · [Roller](#roller) · [Muhasebe kayıtları](#otomatik-muhasebe-kayıtları) · [SAP karşılıkları](#sap-karşılıkları) · [Ekranlar](#ekranlar) · [Kurulum](#kurulum) · [CRM bağlantısı](#crm-bağlantısı) · [Hemen dene](#hemen-dene) · [Kapsam dışı](#kapsam-dışı)
+**İçindekiler:** [Temel kurallar](#temel-kurallar) · [Öne çıkanlar](#öne-çıkanlar) · [Roller](#roller) · [Muhasebe kayıtları](#otomatik-muhasebe-kayıtları) · [SAP karşılıkları](#sap-karşılıkları) · [Ekranlar](#ekranlar) · [Kurulum](#kurulum) · [CRM bağlantısı](#crm-bağlantısı) · [MES bağlantısı](#mes-bağlantısı) · [Hemen dene](#hemen-dene) · [Kapsam dışı](#kapsam-dışı)
 
 ## Neyi çözüyor?
 
@@ -15,6 +15,9 @@ flowchart LR
     subgraph P2P["Satınalma"]
         A[Sipariş] --> B[Mal girişi] --> C[Satıcı faturası] --> D[Ödeme]
     end
+    subgraph URE["Üretim"]
+        U[Üretim emri] --> V[Üretimden giriş]
+    end
     subgraph O2C["Satış"]
         E[Sipariş] --> F[Sevkiyat] --> G[Müşteri faturası] --> H[Tahsilat]
     end
@@ -23,11 +26,12 @@ flowchart LR
         K --> R[İade isteği] --> O[Müdür onayı]
     end
     B --> S[(Stok)]
+    V --> S
     S --> F
     S --> T
     Y[Sayım] --> S
     O --> S
-    B & C & D & F & G & H & K & L & O & Y --> M[(Muhasebe)]
+    B & C & D & V & F & G & H & K & L & O & Y --> M[(Muhasebe)]
 ```
 
 ## Temel kurallar
@@ -42,6 +46,7 @@ flowchart LR
 
 - **Üçlü eşleştirme:** Satıcı faturası, sipariş fiyatı ve gelen miktarla karşılaştırılır
 - **Mal girişi / fatura ara hesabı (GR/IR):** Malı gelmiş, faturası beklenen tutar izlenir
+- **Üretim emri ve MES bağlantısı:** Emir burada açılır, fabrikada üretilir, biten ürün stoğa ve muhasebeye kendiliğinden işlenir
 - **Hareketli ortalama maliyet** ve brüt kâr hesabı
 - **Beden/renk varyantı** düzeyinde stok takibi
 - **Çoklu depo ve iki adımlı transfer:** Yoldaki mal ayrı izlenir, şirketin toplam stoğu değişmez
@@ -61,7 +66,7 @@ Siparişi açan, malı alan, faturayı giren ve parayı ödeyen farklı kişiler
 
 | Rol | Yapabildiği | Deneme kullanıcısı |
 |---|---|---|
-| Satınalmacı | Satınalma siparişi | `purchasing@mini-erp.test` |
+| Satınalmacı | Satınalma siparişi, üretim emri | `purchasing@mini-erp.test` |
 | Depocu | Mal girişi, sevkiyat, transfer, ikmal, sayım | `warehouse@mini-erp.test` |
 | Satışçı | Satış siparişi | `sales@mini-erp.test` |
 | Kasiyer | Mağaza satışı, iade isteği, kasa kapanışı | `cashier@mini-erp.test` |
@@ -77,6 +82,7 @@ Deneme kullanıcıları yalnızca yerel ortamda oluşur, hepsinin şifresi `pass
 | İşlem | Borç | Alacak |
 |---|---|---|
 | Mal girişi | 153 Ticari Mallar | 329.01 Ara hesap (GR/IR) |
+| Üretimden giriş | 153 Ticari Mallar | 151 Yarı Mamuller - Üretim |
 | Satıcı faturası | 329.01 Ara hesap, 191 İndirilecek KDV | 320 Satıcılar |
 | Satıcıya ödeme | 320 Satıcılar | 102 Bankalar |
 | Sevkiyat | 621 Satılan Ticari Mallar Maliyeti | 153 Ticari Mallar |
@@ -103,6 +109,7 @@ Proje SAP ile bağlantılı değildir. Tablo, kavramların SAP'de nereye denk ge
 |---|---|---|
 | `materials` | MARA | MM03 |
 | `purchase_orders`, `purchase_order_items` | EKKO, EKPO | ME21N |
+| `production_orders` | AUFK, AFKO | CO01 |
 | `material_documents`, `material_document_items` | MKPF, MSEG | MIGO (101/102), VL02N (601/602) |
 | `supplier_invoices`, `supplier_invoice_items` | RBKP, RSEG | MIRO, iptali MR8M |
 | `sales_orders`, `sales_order_items` | VBAK, VBAP | VA01 |
@@ -189,6 +196,17 @@ Uygulama `http://127.0.0.1:8000` adresinde açılır. Giriş için [Roller](#rol
 
 `.env` dosyasındaki `CRM_API_TOKEN`, CRM'deki `ERP_TOKEN` ile aynı olmalıdır. Boşsa API kapalıdır. İki uygulama birlikte çalışırken ERP'yi `php artisan serve --port=8001` ile başlat.
 
+## MES bağlantısı
+
+Burada açılan üretim emrini [Smart Garment MES](https://github.com/buse213/smart-garment-mes) alır, üretim bitince sonucu geri bildirir. Biten ürün stoğa ve muhasebeye işlenir.
+
+| İstek | Görevi |
+|---|---|
+| `GET /api/production-orders` | Açık üretim emirlerini verir |
+| `POST /api/production-orders/{numara}/complete` | Biten miktarı stoğa alır. Aynı bildirim stoğu ikinci kez artırmaz |
+
+`.env` dosyasındaki `MES_API_TOKEN` boşsa API kapalıdır. MES ile birlikte çalışırken de ERP'yi `php artisan serve --port=8001` ile başlat.
+
 ## Hemen dene
 
 Rollerin farkını en iyi gösteren senaryo. Bir kullanıcıyı normal pencerede, diğerini gizli pencerede aç:
@@ -205,7 +223,7 @@ Rollerin farkını en iyi gösteren senaryo. Bir kullanıcıyı normal pencerede
 php artisan test
 ```
 
-91 test, iş kurallarını ve yetkileri doğrular. Testler bellekte çalışan SQLite kullanır, MySQL verisine dokunmaz.
+100 test, iş kurallarını ve yetkileri doğrular. Testler bellekte çalışan SQLite kullanır, MySQL verisine dokunmaz.
 
 Mizanı terminalden görmek için: `php artisan erp:mizan`
 
@@ -224,6 +242,7 @@ app/
 ## Kapsam dışı
 
 - Toptan müşteri ve satıcı iadesi
+- Üretimde hammadde tüketimi ve gerçek maliyet (151 hesabı bu yüzden kapanmaz)
 - Fatura ve ödeme iptalinde ikinci kişi onayı
 - Kredi kartı tahsilatının bankaya geçişi
 - Mevsimsellik ve stoksuz günlerin tahmine etkisi

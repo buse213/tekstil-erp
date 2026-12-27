@@ -5,6 +5,7 @@ use App\Http\Controllers\CashRegisterController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\ProductionOrderController;
 use App\Http\Controllers\PurchaseOrderController;
 use App\Http\Controllers\RefundRequestController;
 use App\Http\Controllers\ReplenishmentController;
@@ -84,6 +85,11 @@ Route::middleware('auth')->group(function () {
         Route::post('/siparisler/{order}/fatura', 'invoice')->middleware('can:enter-supplier-invoice')->name('orders.invoice');
         Route::post('/satici-faturalari/{invoice}/iptal', 'reverseInvoice')->middleware('can:enter-supplier-invoice')->name('supplier-invoices.reverse');
         Route::post('/malzeme-belgeleri/{document}/iptal', 'reverse')->middleware('can:receive-goods')->name('documents.reverse');
+    });
+
+    Route::controller(ProductionOrderController::class)->group(function () {
+        Route::get('/uretim', 'index')->name('production.index');
+        Route::post('/uretim', 'store')->middleware('can:create-production-order')->name('production.store');
     });
 
     Route::controller(SalesOrderController::class)->group(function () {
