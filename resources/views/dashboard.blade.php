@@ -32,6 +32,7 @@
                             $document->stock_count_id !== null => route('counts.show', $document->stock_count_id),
                             $document->stock_transfer_id !== null => route('transfers.show', $document->stock_transfer_id),
                             $document->sales_order_id !== null => route('sales.show', $document->sales_order_id),
+                            $document->production_order_id !== null => route('stock'),
                             default => route('orders.show', $document->purchase_order_id),
                         } }}">{{ $document->number }}</a></td>
                         <td><x-status :value="$document->movement_type" /></td>
